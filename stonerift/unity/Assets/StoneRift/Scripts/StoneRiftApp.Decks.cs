@@ -85,7 +85,7 @@ namespace StoneRift.App
             float w = Mathf.Min(VW - 20, 640), x = (VW - w) / 2;
             GUI.Box(new Rect(0, 0, VW, VirtualHeight), GUIContent.none, _box);
 
-            b.Name = GUI.TextField(new Rect(x, 12, w * 0.62f, 52), b.Name ?? "", 24, _button);
+            b.Name = GUI.TextField(new Rect(x, 12, w * 0.62f, 52), b.Name ?? "", 24, UiSkin.Field);
             var countStyle = new GUIStyle(_big) { fontSize = 28 };
             countStyle.normal.textColor = b.Count == CardDatabase.DeckSize ? new Color(0.5f, 1f, 0.6f) : Color.white;
             GUI.Label(new Rect(x + w * 0.64f, 12, w * 0.36f, 52), $"{b.Count} / {CardDatabase.DeckSize}", countStyle);
@@ -149,7 +149,7 @@ namespace StoneRift.App
             var b = _builder;
             int n = b.CountOf(c.Id);
             GUI.backgroundColor = Color.Lerp(FactionVisuals.Main(c.Faction), Color.black, n > 0 ? 0.2f : 0.55f);
-            GUI.Box(r, GUIContent.none, _button);
+            GUI.Box(r, GUIContent.none, UiSkin.Field);
             GUI.backgroundColor = Color.white;
 
             string stats = c.Type == CardType.Creature ? $"{c.Attack} / {c.Defense}" : T(TypeName(c.Type));
@@ -178,7 +178,7 @@ namespace StoneRift.App
             {
                 float h = (r.height - 16) * curve[i] / max;
                 GUI.backgroundColor = new Color(1f, 0.8f, 0.35f);
-                if (curve[i] > 0) GUI.Box(new Rect(r.x + i * cw + cw * 0.3f, r.y + r.height - 16 - h, cw * 0.4f, h), GUIContent.none, _button);
+                if (curve[i] > 0) GUI.Box(new Rect(r.x + i * cw + cw * 0.3f, r.y + r.height - 16 - h, cw * 0.4f, h), GUIContent.none, UiSkin.Field);
                 GUI.backgroundColor = Color.white;
                 GUI.Label(new Rect(r.x + i * cw, r.y + r.height - 18, cw, 18), labels[i] + " (" + curve[i] + ")", new GUIStyle(_label) { fontSize = 12 });
             }

@@ -66,7 +66,7 @@ namespace StoneRift.App
 
         void Build()
         {
-            Size = 0.08f + Def.Cost * 0.007f;
+            Size = 0.07f + Def.Cost * 0.006f; // Five slots a side: a cost-6 creature still fits its slot.
             Model = new GameObject("Model").transform;
             Model.SetParent(transform, false);
             _body = new GameObject("Body").transform;
@@ -338,6 +338,9 @@ namespace StoneRift.App
     public static class Fonts
     {
         static Font _default;
-        public static Font Default => _default ? _default : _default = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        static Font _regular;
+        /// <summary>Noto Kufi Arabic (SIL Open Font License), the font of the printed cards; it has Arabic and Latin letters.</summary>
+        public static Font Default => _default ? _default : _default = Resources.Load<Font>("Fonts/KufiSemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        public static Font Regular => _regular ? _regular : _regular = Resources.Load<Font>("Fonts/KufiRegular") ?? Default;
     }
 }

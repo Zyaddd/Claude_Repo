@@ -105,7 +105,7 @@ namespace StoneRift.Core
         static double Side(Game g, int p)
         {
             var me = g.Players[p];
-            double score = me.Life * 1.0;
+            double score = me.Life * 0.5; // Life is worth less per point now that players start with 8000.
             foreach (var c in me.LivingCreatures)
             {
                 double value = g.EffectiveAttack(c) * 0.6 + g.EffectiveDefense(c) * 0.4 + c.Def.Cost * 120;

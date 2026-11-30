@@ -36,6 +36,7 @@ namespace StoneRift.EditorTools
         {
             CopyCardData();
             CreateMaterials();
+            ConfigureInterfaceTextures();
             BuildCardLibrary();
             EnsureScene();
             ConfigurePlayer();
@@ -138,6 +139,27 @@ namespace StoneRift.EditorTools
             var shader = Shader.Find(shaderName);
             if (shader == null) { Debug.LogWarning($"[StoneRift] Shader {shaderName} not found"); return; }
             AssetDatabase.CreateAsset(new Material(shader), path);
+        }
+
+        /// <summary>
+        /// Card faces shown in the hand keep their real size and shape (no power-of-two stretching, no mipmaps),
+        /// so the text printed on them stays sharp.
+        /// </summary>
+        static void ConfigureInterfaceTextures()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/StoneRift/Resources/CardArt" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
+                if (ti.textureType == TextureImporterType.GUI && !ti.mipmapEnabled) continue;
+                ti.textureType = TextureImporterType.GUI;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                ti.SaveAndReimport();
+            }
         }
 
         /// <summary>

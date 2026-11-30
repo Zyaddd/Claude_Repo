@@ -13,16 +13,24 @@ namespace StoneRift.App
     /// </summary>
     public sealed class ArenaView : MonoBehaviour
     {
-        const float SlotSpacing = 0.12f;
-        const float CreatureRow = 0.09f;
-        const float SupportRow = 0.2f;
+        // Five creature slots and five trap slots a side, like the mock-up: dark stone, a glowing gold rift
+        // across the middle, and slots that light up in the colour of whatever stands on them.
+        const float SlotSpacing = 0.112f;
+        const float CreatureRow = 0.085f;
+        const float SupportRow = 0.205f;
+        const float BoardWidth = 0.62f;
+        const float BoardDepth = 0.56f;
 
         readonly Dictionary<int, CreatureView> _creatures = new Dictionary<int, CreatureView>();
         readonly Dictionary<int, GameObject> _traps = new Dictionary<int, GameObject>();
         readonly TextMesh[] _life = new TextMesh[2];
+        readonly Renderer[,] _slotGlow = new Renderer[2, PlayerState.CreatureSlots];
         Renderer _board;
+        Renderer _rift;
         GameObject _fieldGlow;
-        static readonly Color BoardColor = new Color(0.16f, 0.14f, 0.2f);
+        static readonly Color BoardColor = new Color(0.07f, 0.06f, 0.09f);
+        static readonly Color SlotColor = new Color(0.12f, 0.1f, 0.15f);
+        static readonly Color Gold = new Color(0.91f, 0.7f, 0.29f);
 
         public static ArenaView Create(Transform parent)
         {
@@ -35,47 +43,69 @@ namespace StoneRift.App
 
         void BuildBoard()
         {
+            // A thin gold rim under a dark stone slab.
+            Materials.Primitive(PrimitiveType.Cube, transform, new Vector3(0, -0.0065f, 0),
+                new Vector3(BoardWidth + 0.012f, 0.008f, BoardDepth + 0.012f), Materials.Lit(Color.Lerp(Gold, Color.black, 0.35f)));
             _board = Materials.Primitive(PrimitiveType.Cube, transform, new Vector3(0, -0.005f, 0),
-                new Vector3(0.44f, 0.01f, 0.6f), Materials.Instance(BoardColor)).GetComponent<Renderer>();
-            Materials.Primitive(PrimitiveType.Cube, transform, new Vector3(0, 0.0005f, 0),
-                new Vector3(0.42f, 0.001f, 0.004f), Materials.Lit(new Color(0.75f, 0.6f, 0.25f)));
+                new Vector3(BoardWidth, 0.01f, BoardDepth), Materials.Instance(BoardColor)).GetComponent<Renderer>();
+            // The rift: a glowing gold line between the two sides.
+            _rift = Materials.Primitive(PrimitiveType.Cube, transform, new Vector3(0, 0.0008f, 0),
+                new Vector3(BoardWidth - 0.03f, 0.0012f, 0.005f), Materials.Unlit(new Color(1f, 0.8f, 0.4f))).GetComponent<Renderer>();
+            Materials.Primitive(PrimitiveType.Cube, transform, new Vector3(0, 0.0006f, 0),
+                new Vector3(BoardWidth - 0.01f, 0.001f, 0.03f), Materials.Transparent(new Color(1f, 0.7f, 0.3f, 0.18f)));
 
             for (int p = 0; p < 2; p++)
             {
-                var slotColor = p == 0 ? new Color(0.25f, 0.45f, 0.35f) : new Color(0.5f, 0.25f, 0.25f);
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < PlayerState.CreatureSlots; i++)
                 {
-                    Materials.Primitive(PrimitiveType.Cube, transform, CreatureSlot(p, i) + Vector3.up * 0.0006f,
-                        new Vector3(0.08f, 0.001f, 0.11f), Materials.Lit(slotColor));
-                    Materials.Primitive(PrimitiveType.Cube, transform, SupportSlot(p, i) + Vector3.up * 0.0006f,
-                        new Vector3(0.07f, 0.001f, 0.095f), Materials.Lit(Color.Lerp(slotColor, Color.black, 0.45f)));
+                    var c = CreatureSlot(p, i);
+                    _slotGlow[p, i] = Materials.Primitive(PrimitiveType.Cube, transform, c + Vector3.up * 0.0004f,
+                        new Vector3(0.094f, 0.0008f, 0.124f), Materials.Instance(Color.Lerp(Gold, BoardColor, 0.7f))).GetComponent<Renderer>();
+                    Materials.Primitive(PrimitiveType.Cube, transform, c + Vector3.up * 0.0008f,
+                        new Vector3(0.088f, 0.0008f, 0.118f), Materials.Lit(SlotColor));
+                }
+                for (int i = 0; i < PlayerState.SupportSlots; i++)
+                {
+                    var s = SupportSlot(p, i);
+                    Materials.Primitive(PrimitiveType.Cube, transform, s + Vector3.up * 0.0004f,
+                        new Vector3(0.08f, 0.0008f, 0.1f), Materials.Lit(Color.Lerp(Gold, BoardColor, 0.82f)));
+                    Materials.Primitive(PrimitiveType.Cube, transform, s + Vector3.up * 0.0008f,
+                        new Vector3(0.075f, 0.0008f, 0.095f), Materials.Lit(Color.Lerp(SlotColor, Color.black, 0.35f)));
                 }
 
                 var lifeGo = new GameObject($"Life {p}");
                 lifeGo.transform.SetParent(transform, false);
-                lifeGo.transform.localPosition = new Vector3(0.17f * (p == 0 ? 1 : -1), 0.004f, p == 0 ? -0.27f : 0.27f);
+                lifeGo.transform.localPosition = new Vector3(0, 0.004f, p == 0 ? -0.268f : 0.268f);
                 lifeGo.transform.localRotation = Quaternion.Euler(90, p == 0 ? 0 : 180, 0);
                 _life[p] = lifeGo.AddComponent<TextMesh>();
                 _life[p].font = Fonts.Default;
                 lifeGo.GetComponent<MeshRenderer>().sharedMaterial = Fonts.Default.material;
                 _life[p].fontSize = 64;
-                _life[p].characterSize = 0.0028f;
+                _life[p].characterSize = 0.0026f;
                 _life[p].anchor = TextAnchor.MiddleCenter;
-                _life[p].color = p == 0 ? new Color(0.6f, 1f, 0.7f) : new Color(1f, 0.6f, 0.6f);
+                _life[p].color = p == 0 ? new Color(1f, 0.85f, 0.54f) : new Color(1f, 0.55f, 0.5f);
             }
 
             _fieldGlow = Materials.Primitive(PrimitiveType.Cylinder, transform, new Vector3(0, -0.004f, 0),
-                new Vector3(0.75f, 0.002f, 0.75f), Materials.Transparent(new Color(1, 1, 1, 0.25f)));
+                new Vector3(0.9f, 0.002f, 0.9f), Materials.Transparent(new Color(1, 1, 1, 0.25f)));
             _fieldGlow.SetActive(false);
         }
 
+        void Update()
+        {
+            // The rift breathes slowly.
+            if (_rift != null)
+                _rift.material.color = Color.Lerp(new Color(0.9f, 0.6f, 0.25f), new Color(1f, 0.9f, 0.6f), 0.5f + 0.5f * Mathf.Sin(Time.time * 1.6f));
+        }
+
+        /// <summary>Slot 0 is on each player's left as they face the board.</summary>
         public static Vector3 CreatureSlot(int player, int slot) =>
-            new Vector3((slot - 1) * SlotSpacing * (player == 0 ? 1 : -1), 0, player == 0 ? -CreatureRow : CreatureRow);
+            new Vector3((slot - (PlayerState.CreatureSlots - 1) / 2f) * SlotSpacing * (player == 0 ? 1 : -1), 0, player == 0 ? -CreatureRow : CreatureRow);
 
         public static Vector3 SupportSlot(int player, int slot) =>
-            new Vector3((slot - 1) * SlotSpacing * (player == 0 ? 1 : -1), 0, player == 0 ? -SupportRow : SupportRow);
+            new Vector3((slot - (PlayerState.SupportSlots - 1) / 2f) * SlotSpacing * (player == 0 ? 1 : -1), 0, player == 0 ? -SupportRow : SupportRow);
 
-        static Vector3 PlayerSide(int player) => new Vector3(0, 0.03f, player == 0 ? -0.29f : 0.29f);
+        static Vector3 PlayerSide(int player) => new Vector3(0, 0.03f, player == 0 ? -0.27f : 0.27f);
 
         public CreatureView ViewFor(int instanceId) => _creatures.TryGetValue(instanceId, out var v) ? v : null;
 
@@ -114,7 +144,7 @@ namespace StoneRift.App
                     traps.Add(t.InstanceId);
                     if (!_traps.ContainsKey(t.InstanceId))
                         _traps[t.InstanceId] = Materials.Primitive(PrimitiveType.Cube, transform, SupportSlot(p.Index, i) + Vector3.up * 0.003f,
-                            new Vector3(0.065f, 0.004f, 0.09f), Materials.Instance(new Color(0.35f, 0.15f, 0.5f)));
+                            new Vector3(0.068f, 0.004f, 0.088f), Materials.Instance(new Color(0.35f, 0.15f, 0.5f)));
                 }
             foreach (var id in _traps.Keys.Where(k => !traps.Contains(k)).ToList())
             {
@@ -123,6 +153,15 @@ namespace StoneRift.App
             }
 
             for (int p = 0; p < 2; p++) _life[p].text = game.Players[p].Life.ToString();
+
+            // Each creature slot glows in the faction colour of the creature standing on it.
+            for (int p = 0; p < 2; p++)
+                for (int i = 0; i < PlayerState.CreatureSlots; i++)
+                {
+                    var c = game.Players[p].Creatures[i];
+                    _slotGlow[p, i].material.color = c == null ? Color.Lerp(Gold, BoardColor, 0.7f)
+                        : Color.Lerp(CreatureView.FactionColor(c.Def.Faction), Color.white, 0.15f);
+                }
 
             var field = game.Field?.Card.Def;
             _board.material.color = field == null ? BoardColor : Color.Lerp(BoardColor, CreatureView.FactionColor(field.Faction), 0.45f);
@@ -226,7 +265,7 @@ namespace StoneRift.App
                     {
                         Fx.FloatingText(this, World(new Vector3(0, 0.1f, 0)), def.Name, CreatureView.FactionColor(def.Faction), Scale * 1.4f);
                         for (int i = 0; i < 6; i++)
-                            Fx.Burst(World(new Vector3(Random.Range(-0.2f, 0.2f), 0.01f, Random.Range(-0.28f, 0.28f))), CreatureView.FactionColor(def.Faction), Scale, 30);
+                            Fx.Burst(World(new Vector3(Random.Range(-0.28f, 0.28f), 0.01f, Random.Range(-0.26f, 0.26f))), CreatureView.FactionColor(def.Faction), Scale, 30);
                     }
                     Sync(game);
                     yield return new WaitForSeconds(0.6f);

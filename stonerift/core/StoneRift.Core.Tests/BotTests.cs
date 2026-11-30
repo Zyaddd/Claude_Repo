@@ -37,7 +37,7 @@ namespace StoneRift.Core.Tests
         }
 
         [Fact]
-        public void HardBeatsNormal() => Assert.True(WinRate(BotLevel.Hard, BotLevel.Normal, 80) > 0.6);
+        public void HardBeatsNormal() { var r = WinRate(BotLevel.Hard, BotLevel.Normal, 80); Assert.True(r > 0.6, $"Hard won {r:P0}"); }
 
         [Fact]
         public void NormalBeatsEasy() => Assert.True(WinRate(BotLevel.Normal, BotLevel.Easy, 120) > 0.6);

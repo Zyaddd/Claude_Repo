@@ -8,7 +8,7 @@ It is a placeholder until real art exists; replacing it later only needs the Uni
 
 Outputs:
   stonerift/print/StoneRift-all-cards.pdf      one of each card, 9 per A4 page, with cut marks
-  stonerift/print/StoneRift-<deck>.pdf         a full 30-card starter deck, ready to print and play
+  stonerift/print/StoneRift-<deck>.pdf         a full 40-card starter deck, ready to print and play
   stonerift/print/card-back.png                the back design (for double-sided printing)
   stonerift/unity/Assets/StoneRift/CardImages/<id>.jpg   reference images for card scanning in the app
 
@@ -26,6 +26,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "core" / "StoneRift.Core" / "Data"
 PRINT = ROOT / "print"
 UNITY_IMAGES = ROOT / "unity" / "Assets" / "StoneRift" / "CardImages"
+# The card faces the game shows in the player's hand, one set per interface language.
+UNITY_ART = ROOT / "unity" / "Assets" / "StoneRift" / "Resources" / "CardArt"
 FONT_BOLD = str(PRINT / "fonts" / "noto_kufi_semibold.ttf")
 FONT_TEXT = str(PRINT / "fonts" / "noto_kufi_regular.ttf")
 
@@ -34,14 +36,15 @@ W, H = 744, 1039            # 63 x 88 mm at 300 dpi (standard card size)
 A4 = (2480, 3508)
 
 FACTION = {
-    "Magma":   {"ar": "ماجما",  "main": (255, 107, 20),  "dark": (40, 14, 8)},
-    "Tide":    {"ar": "تيار",   "main": (51, 191, 255),  "dark": (6, 26, 44)},
-    "Volt":    {"ar": "برق",    "main": (255, 230, 64),  "dark": (34, 32, 18)},
-    "Crystal": {"ar": "بلور",   "main": (217, 179, 255), "dark": (30, 22, 46)},
-    "Gravity": {"ar": "جاذبية", "main": (153, 77, 255),  "dark": (16, 8, 30)},
-    "None":    {"ar": "محايد",  "main": (200, 200, 210), "dark": (24, 24, 30)},
+    "Magma":   {"ar": "الحمم",  "en": "Magma",   "main": (255, 107, 20),  "dark": (40, 14, 8)},
+    "Tide":    {"ar": "المدّ",   "en": "Tide",    "main": (51, 191, 255),  "dark": (6, 26, 44)},
+    "Volt":    {"ar": "البرق",  "en": "Volt",    "main": (255, 230, 64),  "dark": (34, 32, 18)},
+    "Crystal": {"ar": "البلّور", "en": "Crystal", "main": (217, 179, 255), "dark": (30, 22, 46)},
+    "Gravity": {"ar": "الجاذبية", "en": "Gravity", "main": (153, 77, 255),  "dark": (16, 8, 30)},
+    "None":    {"ar": "محايدة", "en": "Neutral", "main": (200, 200, 210), "dark": (24, 24, 30)},
 }
-TYPE_AR = {"Creature": "كائن", "Technique": "تقنية", "Trap": "فخ", "Field": "ساحة"}
+TYPE_AR = {"Creature": "كائن", "Technique": "تقنية", "Trap": "فخ", "Field": "حلبة"}
+TYPE_EN = {"Creature": "Creature", "Technique": "Technique", "Trap": "Trap", "Field": "Field"}
 
 
 def font(path, size):
@@ -145,11 +148,12 @@ def draw_art(card, w, h):
 
 # ---------------------------------------------------------------- card face
 
-def wrap_rtl(draw, text, fnt, max_w):
+def wrap_rtl(draw, text, fnt, max_w, rtl=True):
     words, lines, line = text.split(), [], ""
+    kw = {"direction": "rtl"} if rtl else {}
     for word in words:
         trial = (line + " " + word).strip()
-        if draw.textlength(trial, font=fnt, direction="rtl") <= max_w:
+        if draw.textlength(trial, font=fnt, **kw) <= max_w:
             line = trial
         else:
             lines.append(line)
@@ -172,7 +176,12 @@ def text_center(draw, center, text, fnt, fill, rtl=True):
     draw.text((cx - (box[2] - box[0]) / 2 - box[0], cy - (box[3] - box[1]) / 2 - box[1]), text, font=fnt, fill=fill, **kw)
 
 
-def render_card(card, number, total):
+def text_left(draw, xy, text, fnt, fill):
+    draw.text(xy, text, font=fnt, fill=fill)
+
+
+def render_card(card, number, total, lang="ar"):
+    ar = lang == "ar"
     f = FACTION[card["Faction"]]
     img = Image.new("RGB", (W, H), f["dark"])
     d = ImageDraw.Draw(img, "RGBA")
@@ -184,10 +193,16 @@ def render_card(card, number, total):
 
     # Name banner with cost gem on the left.
     d.rounded_rectangle([44, 44, W - 45, 132], radius=16, fill=mix(f["dark"], f["main"], 0.35))
-    name = card["NameAr"].split("،")[0]
-    text_right(d, (W - 66, 50), name, font(FONT_BOLD, 50), (255, 255, 255))
-    d.ellipse([52, 50, 132, 130], fill=(30, 30, 40), outline=f["main"], width=6)
-    text_center(d, (92, 88), str(card["Cost"]), font(FONT_BOLD, 46), (255, 255, 255), rtl=False)
+    if ar:
+        name = card["NameAr"].split("،")[0]
+        text_right(d, (W - 66, 50), name, font(FONT_BOLD, 50), (255, 255, 255))
+        gem = 92
+    else:
+        name = card["NameEn"].split(",")[0]
+        text_left(d, (66, 50), name, font(FONT_BOLD, 50), (255, 255, 255))
+        gem = W - 92
+    d.ellipse([gem - 40, 50, gem + 40, 130], fill=(30, 30, 40), outline=f["main"], width=6)
+    text_center(d, (gem, 88), str(card["Cost"]), font(FONT_BOLD, 46), (255, 255, 255), rtl=False)
 
     # Art window.
     art = draw_art(card, W - 100, 470)
@@ -196,23 +211,31 @@ def render_card(card, number, total):
 
     # Type line.
     d.rounded_rectangle([44, 628, W - 45, 686], radius=12, fill=mix(f["dark"], f["main"], 0.3))
-    text_right(d, (W - 66, 630), f"{TYPE_AR[card['Type']]}  •  {f['ar']}", font(FONT_BOLD, 32), (255, 255, 255))
+    if ar:
+        text_right(d, (W - 66, 630), f"{TYPE_AR[card['Type']]}  •  {f['ar']}", font(FONT_BOLD, 32), (255, 255, 255))
+    else:
+        text_left(d, (66, 630), f"{TYPE_EN[card['Type']]}  •  {f['en']}", font(FONT_BOLD, 32), (255, 255, 255))
 
     # Ability text.
     box_top, box_bottom = 700, (900 if card["Type"] == "Creature" else 960)
     d.rounded_rectangle([44, box_top, W - 45, box_bottom], radius=12, fill=(250, 246, 238))
     fnt = font(FONT_TEXT, 30)
     y = box_top + 14
-    for line in wrap_rtl(d, card["TextAr"], fnt, W - 140):
-        text_right(d, (W - 70, y), line, fnt, (30, 26, 36))
+    for line in wrap_rtl(d, card["TextAr" if ar else "TextEn"], fnt, W - 140, rtl=ar):
+        if ar:
+            text_right(d, (W - 70, y), line, fnt, (30, 26, 36))
+        else:
+            text_left(d, (70, y), line, fnt, (30, 26, 36))
         y += 46
 
     # Attack / defence.
     if card["Type"] == "Creature":
-        for i, (label, value, color) in enumerate([("هجوم", card["Attack"], (255, 140, 90)), ("دفاع", card["Defense"], (130, 200, 255))]):
-            x0 = 60 if i == 1 else W // 2 + 10
+        labels = [("هجوم", "ATK"), ("دفاع", "DEF")]
+        for i, (value, color) in enumerate([(card["Attack"], (255, 140, 90)), (card["Defense"], (130, 200, 255))]):
+            x0 = (60 if i == 1 else W // 2 + 10) if ar else (60 if i == 0 else W // 2 + 10)
             d.rounded_rectangle([x0, 912, x0 + W // 2 - 70, 976], radius=14, fill=(24, 22, 30), outline=color, width=4)
-            text_center(d, (x0 + (W // 2 - 70) / 2, 944), f"{label} {value}", font(FONT_BOLD, 34), color)
+            label = labels[i][0] if ar else labels[i][1]
+            text_center(d, (x0 + (W // 2 - 70) / 2, 944), f"{label} {value}", font(FONT_BOLD, 34), color, rtl=ar)
 
     # Footer.
     small = font(FONT_TEXT, 20)
@@ -278,6 +301,10 @@ def main():
         faces[card["Id"]] = face
         # The scanner's reference image: the whole card face, smaller.
         face.resize((W // 2, H // 2), Image.LANCZOS).save(UNITY_IMAGES / f"{card['Id']}.jpg", quality=88)
+        # Hand art for the game, in Arabic and English.
+        for lang, im in (("ar", face), ("en", render_card(card, n, len(cards), "en"))):
+            (UNITY_ART / lang).mkdir(parents=True, exist_ok=True)
+            im.resize((W // 2, H // 2), Image.LANCZOS).save(UNITY_ART / lang / f"{card['Id']}.jpg", quality=85)
 
     PRINT.mkdir(exist_ok=True)
     sheets([faces[c["Id"]] for c in cards], PRINT / "StoneRift-all-cards.pdf")

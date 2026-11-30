@@ -213,7 +213,7 @@ namespace StoneRift.App
             y += 70;
 
             GUI.Label(new Rect(x, y, w * 0.35f, 50), T(L("اسمك:", "Your name:")), _label);
-            _playerName = GUI.TextField(new Rect(x + w * 0.35f, y, w * 0.65f, 50), _playerName ?? "", 20, _button);
+            _playerName = GUI.TextField(new Rect(x + w * 0.35f, y, w * 0.65f, 50), _playerName ?? "", 20, UiSkin.Field);
             y += 60;
             GUI.Label(new Rect(x, y, w, 40), T(L("المجموعة: ", "Deck: ") + ResolveDeck(_playerDeck).Name), _label);
             y += 55;
@@ -249,7 +249,7 @@ namespace StoneRift.App
 
                 GUI.Label(new Rect(x, y, w, 40), T(L("أو اكتب العنوان الظاهر لدى صديقك:", "Or type the address shown on your friend's phone:")), _label);
                 y += 45;
-                _manualAddress = GUI.TextField(new Rect(x, y, w * 0.68f, 60), _manualAddress, 40, _button);
+                _manualAddress = GUI.TextField(new Rect(x, y, w * 0.68f, 60), _manualAddress, 40, UiSkin.Field);
                 if (GUI.Button(new Rect(x + w * 0.7f, y, w * 0.3f, 60), T(L("انضم", "Join")), _button) && TryParseAddress(_manualAddress, out var host, out var port))
                     JoinMatch(host, port);
                 y += 75;

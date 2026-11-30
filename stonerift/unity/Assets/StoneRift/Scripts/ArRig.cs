@@ -55,6 +55,7 @@ namespace StoneRift.App
             Cam.backgroundColor = Color.black;
             Cam.nearClipPlane = 0.01f;
             Cam.farClipPlane = 30f;
+            Cam.cullingMask &= ~(1 << MenuShowcase.Layer);
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<ARCameraManager>();
             camGo.AddComponent<ARCameraBackground>();
@@ -158,7 +159,33 @@ namespace StoneRift.App
             if (pose) pose.enabled = false;
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = new Color(0.07f, 0.06f, 0.1f);
-            Cam.transform.SetPositionAndRotation(new Vector3(0f, 0.55f, -0.5f), Quaternion.Euler(48f, 0f, 0f));
+            FitFallbackCamera();
+        }
+
+        /// <summary>
+        /// Without AR the camera looks down at the board from the player's side, far enough back that all
+        /// five slots fit across the screen in portrait or landscape.
+        /// </summary>
+        void FitFallbackCamera()
+        {
+            const float pitch = 52f, halfWidth = 0.36f;
+            float halfV = Cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
+            float halfH = Mathf.Atan(Mathf.Tan(halfV) * Mathf.Max(0.3f, Cam.aspect));
+            float dist = Mathf.Max(0.62f, halfWidth / Mathf.Tan(halfH));
+            var look = new Vector3(0f, 0f, -0.03f);
+            var rot = Quaternion.Euler(pitch, 0f, 0f);
+            Cam.transform.SetPositionAndRotation(look - rot * Vector3.forward * dist, rot);
+        }
+
+        float _lastAspect;
+
+        void LateUpdate()
+        {
+            if (Fallback && !Mathf.Approximately(_lastAspect, Cam.aspect))
+            {
+                _lastAspect = Cam.aspect;
+                FitFallbackCamera();
+            }
         }
 
         public void SetPlanesVisible(bool visible)
