@@ -12,7 +12,7 @@ namespace StoneRift.Core.Net
     /// </summary>
     public static class Protocol
     {
-        public const int Version = 1;
+        public const int Version = 2; // 2: five slots a side, 8000 life, 40-card decks.
         public const int DefaultPort = 47800;
         public const int DiscoveryPort = 47801;
     }

@@ -26,11 +26,11 @@ namespace StoneRift.Core.Tests
         }
 
         [Fact]
-        public void StopsAtThirtyCards()
+        public void StopsAtAFullDeck()
         {
             var b = new DeckBuilder(Db);
             foreach (var c in Db.Cards) for (int i = 0; i < 3; i++) b.Add(c.Id);
-            Assert.Equal(30, b.Count);
+            Assert.Equal(CardDatabase.DeckSize, b.Count);
             Assert.True(b.IsComplete);
             Assert.NotNull(b.CannotAddReason("wahaj"));
         }
@@ -40,8 +40,8 @@ namespace StoneRift.Core.Tests
         {
             var b = new DeckBuilder(Db, Db.GetDeck("magma_volt"));
             var s = b.Stats();
-            Assert.Equal(30, s.CostCurve.Sum());
-            Assert.Equal(30, s.Types.Values.Sum());
+            Assert.Equal(CardDatabase.DeckSize, s.CostCurve.Sum());
+            Assert.Equal(CardDatabase.DeckSize, s.Types.Values.Sum());
             Assert.True(s.Factions[Faction.Magma] > 0);
             Assert.InRange(s.AverageCost, 1.0, 6.0);
         }

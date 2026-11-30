@@ -36,8 +36,8 @@ namespace StoneRift.Core
 
     public sealed class PlayerState
     {
-        public const int CreatureSlots = 3;
-        public const int SupportSlots = 3;
+        public const int CreatureSlots = 5;
+        public const int SupportSlots = 5;
 
         public int Index;
         public string Name;

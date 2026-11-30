@@ -30,7 +30,7 @@ namespace StoneRift.Core.Tests
         /// </summary>
         public static Game EmptyMatch(int seed = 1)
         {
-            var filler = Enumerable.Repeat(Card("wahaj"), 30).ToList();
+            var filler = Enumerable.Repeat(Card("wahaj"), CardDatabase.DeckSize).ToList();
             var g = Game.Create(filler, filler, seed, firstPlayer: 0);
             foreach (var p in g.Players) p.Hand.Clear();
             GiveEnergy(g);

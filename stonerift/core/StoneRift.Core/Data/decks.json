@@ -8,14 +8,15 @@
       "wahaj": 3,
       "wameed": 3,
       "voltix": 3,
-      "lava_burst": 2,
+      "lava_burst": 3,
       "overcharge": 3,
-      "energy_crystal": 2,
-      "gravity_wave": 1,
-      "core_beam": 2,
-      "crystal_mirror": 2,
-      "hex_shield": 1,
-      "volcano_heart": 2
+      "energy_crystal": 3,
+      "gravity_wave": 3,
+      "core_beam": 3,
+      "crystal_mirror": 3,
+      "hex_shield": 3,
+      "volcano_heart": 3,
+      "deep_freeze": 1
     }
   },
   {
@@ -23,20 +24,20 @@
     "NameAr": "حصن البلور",
     "Cards": {
       "mirror_warden": 3,
-      "titanox": 2,
+      "titanox": 3,
       "tayyar": 3,
-      "ubab": 2,
+      "ubab": 3,
       "madar": 3,
-      "thiqal": 2,
+      "thiqal": 3,
       "quarton": 3,
-      "deep_freeze": 2,
-      "reforge": 1,
-      "energy_crystal": 1,
+      "deep_freeze": 3,
+      "reforge": 3,
+      "energy_crystal": 3,
       "gravity_wave": 1,
       "ice_vortex": 2,
       "hex_shield": 2,
       "frozen_ocean": 2,
-      "core_beam": 1
+      "core_beam": 3
     }
   }
 ]

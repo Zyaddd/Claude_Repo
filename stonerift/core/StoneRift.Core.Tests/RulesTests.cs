@@ -89,10 +89,10 @@ namespace StoneRift.Core.Tests
         }
 
         [Fact]
-        public void OnlyThreeCreatureSlots()
+        public void CreatureSlotsRunOut()
         {
             var g = EmptyMatch();
-            for (int i = 0; i < 3; i++) Summon(g, 0, "wahaj");
+            for (int i = 0; i < PlayerState.CreatureSlots; i++) Summon(g, 0, "wahaj");
             var extra = g.DebugAddToHand(0, Card("wahaj"));
             Assert.Equal(ActionError.NoFreeSlot, g.Execute(new SummonCreature { Player = 0, CardId = extra.InstanceId }).Error);
         }
@@ -103,17 +103,17 @@ namespace StoneRift.Core.Tests
             var g = EmptyMatch();
             g.Players[1].Deck.Clear();
             g.Execute(new EndTurn { Player = 0 });
-            Assert.Equal(4000 - 500, g.Players[1].Life);
+            Assert.Equal(8000 - 500, g.Players[1].Life);
         }
 
         [Fact]
         public void FullHandBurnsTheDrawnCard()
         {
             var g = EmptyMatch();
-            for (int i = 0; i < 8; i++) g.DebugAddToHand(1, Card("wahaj"));
+            for (int i = 0; i < g.Config.MaxHand; i++) g.DebugAddToHand(1, Card("wahaj"));
             var r = g.Execute(new EndTurn { Player = 0 });
             Assert.True(r.Has(GameEventType.CardBurned));
-            Assert.Equal(8, g.Players[1].Hand.Count);
+            Assert.Equal(g.Config.MaxHand, g.Players[1].Hand.Count);
         }
     }
 
@@ -147,7 +147,7 @@ namespace StoneRift.Core.Tests
             var wameed = Summon(g, 1, "wameed");
             Assert.Equal(ActionError.SummonedThisTurn, Attack(g, wahaj, null).Error);
             Assert.True(Attack(g, wameed, null).Ok);
-            Assert.Equal(4000 - 900, g.Players[0].Life);
+            Assert.Equal(8000 - 900, g.Players[0].Life);
         }
 
         [Fact]
@@ -160,7 +160,7 @@ namespace StoneRift.Core.Tests
             var r = Attack(g, atk, def);
             Assert.True(r.Ok);
             Assert.Null(g.FindCreature(def.InstanceId));
-            Assert.Equal(4000 - 100, g.Players[1].Life);
+            Assert.Equal(8000 - 100, g.Players[1].Life);
         }
 
         [Fact]
@@ -169,7 +169,7 @@ namespace StoneRift.Core.Tests
             var (g, atk, def) = Setup("wameed", "voltix"); // 900 vs 1700
             Attack(g, atk, def);
             Assert.Null(g.FindCreature(atk.InstanceId));
-            Assert.Equal(4000 - 800, g.Players[0].Life);
+            Assert.Equal(8000 - 800, g.Players[0].Life);
         }
 
         [Fact]
@@ -179,8 +179,8 @@ namespace StoneRift.Core.Tests
             Attack(g, atk, def);
             Assert.Null(g.FindCreature(atk.InstanceId));
             Assert.Null(g.FindCreature(def.InstanceId));
-            Assert.Equal(4000, g.Players[0].Life);
-            Assert.Equal(4000, g.Players[1].Life);
+            Assert.Equal(8000, g.Players[0].Life);
+            Assert.Equal(8000, g.Players[1].Life);
         }
 
         [Fact]
@@ -189,7 +189,7 @@ namespace StoneRift.Core.Tests
             var (g, atk, def) = Setup("voltix", "quarton", Position.Guard); // 1700 vs 1200 DEF
             Attack(g, atk, def);
             Assert.Null(g.FindCreature(def.InstanceId));
-            Assert.Equal(4000, g.Players[1].Life);
+            Assert.Equal(8000, g.Players[1].Life);
         }
 
         [Fact]
@@ -198,7 +198,7 @@ namespace StoneRift.Core.Tests
             var (g, atk, def) = Setup("wameed", "titanox", Position.Guard); // 900 vs 2900 DEF
             Attack(g, atk, def);
             Assert.NotNull(g.FindCreature(atk.InstanceId));
-            Assert.Equal(4000 - 2000, g.Players[0].Life);
+            Assert.Equal(8000 - 2000, g.Players[0].Life);
         }
 
         [Fact]
@@ -240,7 +240,7 @@ namespace StoneRift.Core.Tests
         {
             var (g, atk, def) = Setup("magron", "wameed"); // 2400 vs 900, +300
             Attack(g, atk, def);
-            Assert.Equal(4000 - 1500 - 300, g.Players[1].Life);
+            Assert.Equal(8000 - 1500 - 300, g.Players[1].Life);
         }
 
         [Fact]
@@ -285,8 +285,8 @@ namespace StoneRift.Core.Tests
             var r = Attack(g, magron, null);
             Assert.True(r.Has(GameEventType.TrapTriggered));
             Assert.True(r.Has(GameEventType.AttackNegated));
-            Assert.Equal(4000, g.Players[1].Life);
-            Assert.Equal(4000 - 1200, g.Players[0].Life);
+            Assert.Equal(8000, g.Players[1].Life);
+            Assert.Equal(8000 - 1200, g.Players[0].Life);
             Assert.All(g.Players[1].Supports, s => Assert.Null(s));
         }
 
@@ -302,7 +302,7 @@ namespace StoneRift.Core.Tests
             Attack(g, attacker, wameed); // 900 vs 500 + 1000 DEF
             Assert.NotNull(g.FindCreature(wameed.InstanceId));
             Assert.Equal(Position.Guard, wameed.Position);
-            Assert.Equal(4000 - 600, g.Players[0].Life);
+            Assert.Equal(8000 - 600, g.Players[0].Life);
             EndTurn(g);
             Assert.Equal(500, g.EffectiveDefense(wameed)); // The bonus lasts one turn.
         }
@@ -329,7 +329,7 @@ namespace StoneRift.Core.Tests
             SetTrap(g, 1, "ice_vortex");
             EndTurn(g);
             Attack(g, magron, null);
-            Assert.Equal(4000, g.Players[1].Life);
+            Assert.Equal(8000, g.Players[1].Life);
             EndTurn(g); EndTurn(g);
             Assert.Equal(ActionError.Frozen, Attack(g, magron, null).Error);
             EndTurn(g); EndTurn(g);

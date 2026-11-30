@@ -6,10 +6,10 @@ namespace StoneRift.Core
 {
     public sealed class GameConfig
     {
-        public int StartingLife = 4000;
+        public int StartingLife = 8000;
         public int StartingHand = 5;
         public int MaxEnergy = 10;
-        public int MaxHand = 8;
+        public int MaxHand = 10;
         public int FatigueDamage = 500;
     }
 

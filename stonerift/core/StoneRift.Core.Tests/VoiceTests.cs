@@ -101,7 +101,7 @@ namespace StoneRift.Core.Tests
             Assert.Same(magron, cmd.Actor); // The only creature that can attack.
             Assert.True(cmd.Direct);
             Assert.True(g.Execute(cmd.ToAction(0)).Ok);
-            Assert.Equal(4000 - 2400, g.Players[1].Life);
+            Assert.Equal(8000 - 2400, g.Players[1].Life);
         }
 
         [Fact]

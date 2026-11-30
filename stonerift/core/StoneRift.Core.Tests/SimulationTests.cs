@@ -50,7 +50,7 @@ namespace StoneRift.Core.Tests
                     int cards = p.Deck.Count + p.Hand.Count + p.Graveyard.Count
                               + p.LivingCreatures.Count() + p.Supports.Count(s => s != null)
                               + (g.Field != null && g.Field.Owner == p.Index ? 1 : 0);
-                    Assert.Equal(30, cards); // No card is lost or duplicated.
+                    Assert.Equal(CardDatabase.DeckSize, cards); // No card is lost or duplicated.
                 }
             }
             double magmaRate = wins[0] / (double)games;

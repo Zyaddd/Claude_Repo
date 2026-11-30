@@ -95,7 +95,7 @@ namespace StoneRift.Core
     /// <summary>The catalogue of every card and starter deck, loaded from JSON.</summary>
     public sealed class CardDatabase
     {
-        public const int DeckSize = 30;
+        public const int DeckSize = 40;
         public const int MaxCopies = 3;
 
         readonly Dictionary<string, CardDefinition> _cards;
