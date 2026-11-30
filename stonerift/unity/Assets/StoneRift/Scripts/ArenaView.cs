@@ -163,21 +163,10 @@ namespace StoneRift.App
                 {
                     var a = ViewFor(e.Source ?? 0);
                     if (a == null) yield break;
-                    Vector3 from = a.transform.localPosition;
-                    Vector3 to = e.Target.HasValue && ViewFor(e.Target.Value) != null
-                        ? ViewFor(e.Target.Value).transform.localPosition
-                        : PlayerSide(1 - a.Owner);
-                    Sfx.Play(Sfx.Kind.Attack);
-                    // Rise and lean in, fire the faction's attack, then settle back on the card.
-                    Vector3 windUp = Vector3.Lerp(from, to, 0.25f) + Vector3.up * 0.03f;
-                    yield return Move(a.transform, from, windUp, 0.2f);
-                    Vector3 origin = a.transform.position + Vector3.up * a.Height * 0.5f * Scale;
-                    Vector3 impact = World(to) + Vector3.up * 0.03f * Scale;
-                    yield return FactionVisuals.Attack(this, a.Def.Faction, origin, impact, Scale);
-                    Sfx.Play(Sfx.Kind.Hit);
+                    // Turn, gather power, strike with the faction's attack, and land the hit (AttackFx).
                     var hitView = e.Target.HasValue ? ViewFor(e.Target.Value) : null;
-                    if (hitView != null) StartCoroutine(Shake(hitView.transform));
-                    yield return Move(a.transform, a.transform.localPosition, from, 0.22f);
+                    Vector3 impact = hitView != null ? hitView.CenterWorld : World(PlayerSide(1 - a.Owner));
+                    yield return AttackFx.Perform(this, a, impact, hitView);
                     break;
                 }
                 case GameEventType.TrapTriggered:
@@ -203,12 +192,10 @@ namespace StoneRift.App
                     var v = ViewFor(e.Target ?? 0);
                     if (v == null) yield break;
                     Sfx.Play(Sfx.Kind.Destroy);
-                    v.Tint(Color.black, 0.6f);
-                    Fx.Burst(v.transform.position + Vector3.up * 0.03f * Scale, CreatureView.FactionColor(v.Def.Faction), Scale * 1.3f, 90);
-                    Fx.Burst(v.transform.position + Vector3.up * 0.03f * Scale, new Color(0.35f, 0.35f, 0.35f), Scale, 40);
-                    yield return Shrink(v.transform);
+                    Fx.Burst(v.CenterWorld, CreatureView.FactionColor(v.Def.Faction), Scale * 1.3f, 90);
+                    Fx.Burst(v.CenterWorld, new Color(0.35f, 0.35f, 0.35f), Scale, 40);
                     _creatures.Remove(v.InstanceId);
-                    Destroy(v.gameObject);
+                    yield return v.Crumble(); // Breaks into its chunks, which fall and fade.
                     break;
                 }
                 case GameEventType.BattleDamage:
@@ -258,6 +245,7 @@ namespace StoneRift.App
                     if (v != null)
                     {
                         v.Refresh(game);
+                        if (e.Type == GameEventType.PositionChanged && e.Amount == (int)Position.Guard) v.Audio?.PlayDefend();
                         var color = e.Type == GameEventType.CreatureFrozen ? new Color(0.6f, 0.95f, 1f)
                                   : e.Type == GameEventType.AttackBuffed ? new Color(1f, 0.6f, 0.2f) : new Color(0.5f, 0.7f, 1f);
                         Fx.Burst(v.transform.position + Vector3.up * 0.03f * Scale, color, Scale, 30);

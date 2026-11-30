@@ -120,6 +120,7 @@ namespace StoneRift.App
         {
             UpdateNetwork();
             UpdateScanner();
+            ScreenFx.Alpha = Mathf.Max(0f, ScreenFx.Alpha - Time.unscaledDeltaTime * 3f);
             if (_mode != Mode.Playing || _game == null) return;
             if (!_placer.Placed)
             {
@@ -350,6 +351,13 @@ namespace StoneRift.App
         void OnGUI()
         {
             Styles();
+            if (ScreenFx.Alpha > 0.01f && Event.current.type == EventType.Repaint)
+            {
+                var old = GUI.color;
+                GUI.color = new Color(ScreenFx.Color.r, ScreenFx.Color.g, ScreenFx.Color.b, ScreenFx.Alpha);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = old;
+            }
             _ui = Screen.height / VirtualHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(_ui, _ui, 1));
             if (Event.current.type == EventType.Layout) _uiRects.Clear();
@@ -398,6 +406,12 @@ namespace StoneRift.App
             GUI.backgroundColor = new Color(0.85f, 0.7f, 1f);
             if (GUI.Button(new Rect(x, y, w, 60), T("جرّب الكروت المطبوعة"), _button)) OpenScanner();
             GUI.backgroundColor = Color.white;
+            y += 68;
+            if (GUI.Button(new Rect(x, y, w, 50), T(CreatureAudio.Muted ? "الأصوات: مقفولة" : "الأصوات: شغالة"), _button))
+            {
+                CreatureAudio.Muted = !CreatureAudio.Muted;
+                AudioListener.volume = CreatureAudio.Muted ? 0f : 1f;
+            }
         }
 
         void DrawPlacement()

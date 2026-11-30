@@ -107,6 +107,28 @@ namespace StoneRift.EditorTools
             MakeMaterial("Lit", "Standard");
             MakeMaterial("Transparent", "Sprites/Default");
             MakeMaterial("Additive", "Legacy Shaders/Particles/Additive");
+            MakeMaterial("Unlit", "Unlit/Color");
+            MakeFadeMaterial();
+        }
+
+        /// <summary>A Standard material in Fade mode, so see-through lit creatures (water, crystal) work in the build.</summary>
+        static void MakeFadeMaterial()
+        {
+            string path = $"{MaterialsFolder}/LitFade.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            var shader = Shader.Find("Standard");
+            if (shader == null) return;
+            var m = new Material(shader);
+            m.SetFloat("_Mode", 2f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.DisableKeyword("_ALPHATEST_ON");
+            m.EnableKeyword("_ALPHABLEND_ON");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.renderQueue = 3000;
+            AssetDatabase.CreateAsset(m, path);
         }
 
         static void MakeMaterial(string name, string shaderName)
