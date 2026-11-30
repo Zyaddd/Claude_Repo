@@ -183,16 +183,16 @@ namespace StoneRift.Core.Net
             switch (msg.Type)
             {
                 case MessageType.Hello:
-                    if (msg.ProtocolVersion != Protocol.Version) { Refuse("نسخة اللعبة مختلفة، حدّثوا الاتنين لنفس النسخة"); return; }
-                    if (msg.DataHash != _db.ContentHash().ToString("x16")) { Refuse("الكروت مختلفة بين الموبايلين، حدّثوا الاتنين لنفس النسخة"); return; }
+                    if (msg.ProtocolVersion != Protocol.Version) { Refuse(Loc.Pick("نسختا اللعبة مختلفتان؛ حدّثا الهاتفين إلى النسخة نفسها.", "The game versions differ; update both phones to the same version.")); return; }
+                    if (msg.DataHash != _db.ContentHash().ToString("x16")) { Refuse(Loc.Pick("بيانات البطاقات مختلفة بين الهاتفين؛ حدّثاهما إلى النسخة نفسها.", "The card data differs between the phones; update both to the same version.")); return; }
                     if (Game == null)
                     {
-                        if (msg.Deck == null || _db.ValidateDeck(new DeckList { Id = "guest", Cards = msg.Deck }).Count > 0) { Refuse("الديك بتاعك مش سليم"); return; }
+                        if (msg.Deck == null || _db.ValidateDeck(new DeckList { Id = "guest", Cards = msg.Deck }).Count > 0) { Refuse(Loc.Pick("مجموعتك غير صالحة.", "Your deck is not valid.")); return; }
                         MatchId = Guid.NewGuid().ToString("N");
                         _hostDeck = _localDeck;
                         _guestDeck = new Dictionary<string, int>(msg.Deck);
                         _hostName = _localName;
-                        _guestName = string.IsNullOrWhiteSpace(msg.Name) ? "صاحبك" : msg.Name;
+                        _guestName = string.IsNullOrWhiteSpace(msg.Name) ? Loc.Pick("صديقك", "Your friend") : msg.Name;
                         OpponentName = _guestName;
                         Game = CreateGame(_seed, _hostDeck, _guestDeck, _hostName, _guestName);
                         SendWelcome(0);
@@ -205,7 +205,7 @@ namespace StoneRift.Core.Net
                         SendWelcome(msg.Seq >= 0 && msg.Seq <= _history.Count ? msg.Seq : 0);
                         State = SessionState.Playing;
                     }
-                    else Refuse("فيه ماتش شغال بالفعل مع لاعب تاني");
+                    else Refuse(Loc.Pick("توجد مباراة جارية بالفعل مع لاعب آخر.", "A match with another player is already in progress."));
                     break;
 
                 case MessageType.Request:

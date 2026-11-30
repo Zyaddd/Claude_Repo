@@ -179,12 +179,12 @@ namespace StoneRift.App
                         yield return Move(trap.transform, trap.transform.localPosition, trap.transform.localPosition + Vector3.up * 0.04f, 0.15f);
                         Fx.Burst(trap.transform.position, new Color(0.8f, 0.4f, 1f), Scale, 50);
                     }
-                    if (def != null) Fx.FloatingText(this, World(SupportSlot(e.Player, e.Amount) + Vector3.up * 0.06f), "فخ! " + def.NameAr, new Color(0.9f, 0.6f, 1f), Scale);
+                    if (def != null) Fx.FloatingText(this, World(SupportSlot(e.Player, e.Amount) + Vector3.up * 0.06f), Loc.Pick("فخ! ", "Trap! ") + def.Name, new Color(0.9f, 0.6f, 1f), Scale);
                     yield return new WaitForSeconds(0.5f);
                     break;
                 }
                 case GameEventType.AttackNegated:
-                    Fx.FloatingText(this, World(new Vector3(0, 0.08f, 0)), "الهجوم اتلغى", Color.white, Scale);
+                    Fx.FloatingText(this, World(new Vector3(0, 0.08f, 0)), Loc.Pick("أُلغي الهجوم", "Attack cancelled"), Color.white, Scale);
                     yield return new WaitForSeconds(0.3f);
                     break;
                 case GameEventType.CreatureDestroyed:
@@ -213,7 +213,7 @@ namespace StoneRift.App
                 {
                     Sfx.Play(Sfx.Kind.Technique);
                     var def = game.FindCard(e.Source ?? 0)?.Def;
-                    if (def != null) Fx.FloatingText(this, World(new Vector3(0, 0.08f, e.Player == 0 ? -0.1f : 0.1f)), def.NameAr, new Color(0.6f, 0.85f, 1f), Scale);
+                    if (def != null) Fx.FloatingText(this, World(new Vector3(0, 0.08f, e.Player == 0 ? -0.1f : 0.1f)), def.Name, new Color(0.6f, 0.85f, 1f), Scale);
                     Fx.Burst(World(new Vector3(0, 0.05f, 0)), new Color(0.5f, 0.8f, 1f), Scale * 1.5f, 50);
                     yield return new WaitForSeconds(0.5f);
                     break;
@@ -224,7 +224,7 @@ namespace StoneRift.App
                     var def = game.FindCard(e.Source ?? 0)?.Def;
                     if (def != null)
                     {
-                        Fx.FloatingText(this, World(new Vector3(0, 0.1f, 0)), def.NameAr, CreatureView.FactionColor(def.Faction), Scale * 1.4f);
+                        Fx.FloatingText(this, World(new Vector3(0, 0.1f, 0)), def.Name, CreatureView.FactionColor(def.Faction), Scale * 1.4f);
                         for (int i = 0; i < 6; i++)
                             Fx.Burst(World(new Vector3(Random.Range(-0.2f, 0.2f), 0.01f, Random.Range(-0.28f, 0.28f))), CreatureView.FactionColor(def.Faction), Scale, 30);
                     }

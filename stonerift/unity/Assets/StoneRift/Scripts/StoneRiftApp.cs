@@ -45,7 +45,7 @@ namespace StoneRift.App
         int Me => _session?.LocalPlayer ?? 0;
         int Opp => 1 - Me;
         bool VsBot => _session == null;
-        string OpponentName => _session?.OpponentName ?? "الكمبيوتر";
+        string OpponentName => _session?.OpponentName ?? L("الحاسوب", "The computer");
         readonly Queue<List<GameEvent>> _eventQueue = new Queue<List<GameEvent>>();
         bool _needsSync;
 
@@ -53,6 +53,7 @@ namespace StoneRift.App
 
         void Awake()
         {
+            Loc.Current = PlayerPrefs.GetString(LanguageKey, "Ar") == "En" ? Lang.En : Lang.Ar;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             gameObject.AddComponent<Sfx>();
@@ -63,7 +64,7 @@ namespace StoneRift.App
             catch (System.Exception e) { _loadError = e.Message; Debug.LogException(e); }
             if (_db != null) LoadCustomDecks();
             if (_db != null)
-                _voice.Init(_db.Cards.SelectMany(c => c.SpokenNames()).Where(ArabicShaper.HasArabic));
+                _voice.Init(_db.Cards.SelectMany(c => c.SpokenNames()));
 
             _rig = ArRig.Create();
             var arenaRoot = new GameObject("Arena Root").transform;
@@ -94,10 +95,10 @@ namespace StoneRift.App
             string botDeck = BotDeckFor(playerDeck);
             int seed = System.Environment.TickCount;
             _game = Game.Create(_db.Expand(playerDeck), _db.Expand(_db.GetDeck(botDeck)), seed,
-                name0: "أنت", name1: "الكمبيوتر");
+                name0: L("أنت", "You"), name1: L("الحاسوب", "The computer"));
             _bot = Bots.Create(_botLevel, seed ^ 0x5bd1);
             BeginPlaying();
-            Say(_game.ActivePlayer == Me ? "العملة وقعت لصالحك، ابدأ!" : "الكمبيوتر هيبدأ");
+            Say(_game.ActivePlayer == Me ? L("القرعة لصالحك، ابدأ!", "You won the toss. Your move!") : L("الحاسوب يبدأ", "The computer goes first"));
         }
 
         /// <summary>Shared by bot and friend matches once the Game exists.</summary>
@@ -171,7 +172,7 @@ namespace StoneRift.App
             {
                 _selectedCreature = _selectedCreature == hit.InstanceId ? -1 : hit.InstanceId;
                 _selectedHandCard = -1;
-                if (_selectedCreature >= 0) Say(hit.Def.NameAr + ": المس كائن للخصم علشان تهاجمه");
+                if (_selectedCreature >= 0) Say(hit.Def.Name + L(": المس أحد كائنات الخصم لتهاجمه", ": tap an enemy creature to attack it"));
             }
             else if (_selectedCreature >= 0)
             {
@@ -180,7 +181,7 @@ namespace StoneRift.App
             }
             else
             {
-                Say(hit.Def.NameAr + ": " + hit.Def.TextAr);
+                Say(hit.Def.Name + ": " + hit.Def.Text);
             }
         }
 
@@ -239,7 +240,7 @@ namespace StoneRift.App
         void OnHeard(List<string> guesses)
         {
             if (_game == null || _mode != Mode.Playing) return;
-            if (_game.ActivePlayer != Me || _busy || (_session?.AwaitingHost ?? false)) { Say("استنى لحد ما ييجي دورك"); return; }
+            if (_game.ActivePlayer != Me || _busy || (_session?.AwaitingHost ?? false)) { Say(L("انتظر حتى يحين دورك", "Wait for your turn")); return; }
 
             VoiceCommand first = null;
             foreach (var g in guesses)
@@ -256,7 +257,7 @@ namespace StoneRift.App
             }
             var fallback = first?.ToAction(Me);
             if (fallback != null) Say(ErrorText(_game.Validate(fallback)));
-            else Say("«" + guesses[0] + "»: " + (first?.Problem ?? "مفهمتش"));
+            else Say("«" + guesses[0] + "»: " + (first?.Problem ?? L("لم أفهم", "I didn't understand")));
         }
 
         // ------------------------------------------------------------------ text
@@ -267,24 +268,24 @@ namespace StoneRift.App
         {
             if (!instanceId.HasValue) return "";
             var c = _game.FindCard(instanceId.Value);
-            return c == null ? "" : c.Def.NameAr.Split('،')[0];
+            return c == null ? "" : c.Def.Name.Split('،')[0];
         }
 
         void Narrate(GameEvent e)
         {
             switch (e.Type)
             {
-                case GameEventType.TurnStarted: Say(e.Player == Me ? "دورك!" : "دور " + OpponentName + "…"); break;
-                case GameEventType.CreatureSummoned: Say(Name(e.Target) + " نزل الساحة"); break;
+                case GameEventType.TurnStarted: Say(e.Player == Me ? L("دورك!", "Your turn!") : L("دور ", "Turn: ") + OpponentName + "…"); break;
+                case GameEventType.CreatureSummoned: Say(Name(e.Target) + L(" يدخل الحلبة", " enters the arena")); break;
                 case GameEventType.AttackDeclared:
-                    Say(Name(e.Source) + " بيهاجم " + (e.Target.HasValue ? Name(e.Target) : (e.Player == Me ? OpponentName + " مباشرة" : "إنت مباشرة")));
+                    Say(Name(e.Source) + L(" يهاجم ", " attacks ") + (e.Target.HasValue ? Name(e.Target) : (e.Player == Me ? OpponentName + L(" مباشرةً", " directly") : L("أنت مباشرةً", "you directly"))));
                     break;
-                case GameEventType.TrapTriggered: Say("فخ! " + Name(e.Source)); break;
-                case GameEventType.CreatureDestroyed: Say(Name(e.Target) + " اتدمّر"); break;
-                case GameEventType.TechniqueUsed: Say("تقنية: " + Name(e.Source)); break;
-                case GameEventType.FieldPlayed: Say("الساحة اتحولت: " + Name(e.Source)); break;
-                case GameEventType.CreatureFrozen: Say(Name(e.Target) + " اتجمّد"); break;
-                case GameEventType.GameOver: Say(e.Player == Me ? "كسبت!" : "خسرت المرة دي"); break;
+                case GameEventType.TrapTriggered: Say(L("فخ! ", "Trap! ") + Name(e.Source)); break;
+                case GameEventType.CreatureDestroyed: Say(Name(e.Target) + L(" تحطّم", " is destroyed")); break;
+                case GameEventType.TechniqueUsed: Say(L("تقنية: ", "Technique: ") + Name(e.Source)); break;
+                case GameEventType.FieldPlayed: Say(L("تغيّرت الحلبة: ", "The arena changes: ") + Name(e.Source)); break;
+                case GameEventType.CreatureFrozen: Say(Name(e.Target) + L(" تجمّد", " is frozen")); break;
+                case GameEventType.GameOver: Say(e.Player == Me ? L("فزت!", "You win!") : L("خسرت هذه المرة", "You lost this time")); break;
             }
         }
 
@@ -292,28 +293,28 @@ namespace StoneRift.App
         {
             switch (e)
             {
-                case ActionError.NotYourTurn: return "مش دورك";
-                case ActionError.NotEnoughEnergy: return "طاقتك مش كفاية";
-                case ActionError.NoFreeSlot: return "مفيش مكان فاضي";
-                case ActionError.NoAttacksOnFirstTurn: return "مفيش هجوم في أول دور في الماتش";
-                case ActionError.SummonedThisTurn: return "الكائن لسه نازل، يهاجم الدور الجاي";
-                case ActionError.AlreadyAttacked: return "الكائن ده هاجم خلاص الدور ده";
-                case ActionError.InGuardPosition: return "الكائن في وضع الدفاع، غيّر وضعه الأول";
-                case ActionError.Frozen: return "الكائن متجمّد";
-                case ActionError.TargetProtected: return "الكائن ده محمي الدور ده";
-                case ActionError.MustAttackCreaturesFirst: return "لازم تهاجم كائنات الخصم الأول";
-                case ActionError.AlreadyChangedPosition: return "غيّرت وضعه خلاص الدور ده";
-                case ActionError.AlreadyInPosition: return "هو أصلاً في الوضع ده";
-                case ActionError.TargetRequired: return "اختار هدف";
-                case ActionError.InvalidTarget: return "الهدف ده مينفعش";
-                case ActionError.NothingToRevive: return "مفيش كائن اتدمّر عندك لسه";
-                case ActionError.GameOver: return "الماتش خلص";
+                case ActionError.NotYourTurn: return L("ليس دورك", "It's not your turn");
+                case ActionError.NotEnoughEnergy: return L("طاقتك لا تكفي", "Not enough energy");
+                case ActionError.NoFreeSlot: return L("لا توجد خانة فارغة", "No free slot");
+                case ActionError.NoAttacksOnFirstTurn: return L("لا هجوم في الدور الأول من المباراة", "No attacks on the first turn of the match");
+                case ActionError.SummonedThisTurn: return L("استُدعي هذا الكائن للتو؛ يستطيع الهجوم في الدور القادم", "Just summoned; it can attack next turn");
+                case ActionError.AlreadyAttacked: return L("هاجم هذا الكائن بالفعل في هذا الدور", "This creature has already attacked this turn");
+                case ActionError.InGuardPosition: return L("الكائن في وضع الدفاع؛ غيّر وضعه أولًا", "It is in guard position; switch it first");
+                case ActionError.Frozen: return L("الكائن متجمّد", "The creature is frozen");
+                case ActionError.TargetProtected: return L("هذا الكائن محميّ في هذا الدور", "That creature is protected this turn");
+                case ActionError.MustAttackCreaturesFirst: return L("يجب أن تهاجم كائنات الخصم أولًا", "You must attack the opponent's creatures first");
+                case ActionError.AlreadyChangedPosition: return L("غيّرت وضعه بالفعل في هذا الدور", "You already changed its position this turn");
+                case ActionError.AlreadyInPosition: return L("إنه في هذا الوضع أصلًا", "It is already in that position");
+                case ActionError.TargetRequired: return L("اختر هدفًا", "Choose a target");
+                case ActionError.InvalidTarget: return L("هذا الهدف غير صالح", "That target is not valid");
+                case ActionError.NothingToRevive: return L("لم يتحطّم أيّ من كائناتك بعد", "None of your creatures has been destroyed yet");
+                case ActionError.GameOver: return L("انتهت المباراة", "The match is over");
                 default: return e.ToString();
             }
         }
 
         static string TypeName(CardType t) =>
-            t == CardType.Creature ? "كائن" : t == CardType.Technique ? "تقنية" : t == CardType.Trap ? "فخ" : "ساحة";
+            t == CardType.Creature ? L("كائن", "Creature") : t == CardType.Technique ? L("تقنية", "Technique") : t == CardType.Trap ? L("فخ", "Trap") : L("حلبة", "Field");
 
         // ------------------------------------------------------------------ HUD (IMGUI keeps it asset-free)
 
@@ -330,6 +331,9 @@ namespace StoneRift.App
         }
 
         static string T(string s) => ArabicShaper.Fix(s);
+        /// <summary>The Arabic (فصحى) or English wording, by the chosen interface language.</summary>
+        static string L(string ar, string en) => Loc.Pick(ar, en);
+        const string LanguageKey = "stonerift.language";
 
         void Styles()
         {
@@ -385,11 +389,11 @@ namespace StoneRift.App
             float w = Mathf.Min(VW - 40, 520), x = (VW - w) / 2;
             GUI.Box(new Rect(0, 0, VW, VirtualHeight), GUIContent.none, _box);
             GUI.Label(new Rect(x, 40, w, 60), "STONERIFT", _big);
-            GUI.Label(new Rect(x, 100, w, 40), T("ستون ريفت: صدع الحجر"), _big);
-            GUI.Label(new Rect(x, 160, w, 40), T("اختار الديك بتاعك:"), _label);
+            GUI.Label(new Rect(x, 100, w, 40), T(L("ستون ريفت: صدع الحجر", "StoneRift")), _big);
+            GUI.Label(new Rect(x, 160, w, 40), T(L("اختر مجموعتك:", "Choose your deck:")), _label);
             float y = 205 + DrawDeckChooser(x, 205, w) + 8;
 
-            string[] levels = { "سهل", "عادي", "صعب" };
+            string[] levels = { L("سهل", "Easy"), L("متوسط", "Normal"), L("صعب", "Hard") };
             float lw = w / 3f;
             for (int i = 0; i < 3; i++)
             {
@@ -398,19 +402,27 @@ namespace StoneRift.App
             }
             y += 52;
             GUI.backgroundColor = new Color(0.4f, 1f, 0.5f);
-            if (GUI.Button(new Rect(x, y, w, 70), T("ماتش ضد الكمبيوتر"), _button)) StartMatch();
+            if (GUI.Button(new Rect(x, y, w, 70), T(L("مباراة ضد الحاسوب", "Play vs computer")), _button)) StartMatch();
             y += 82;
             GUI.backgroundColor = new Color(0.45f, 0.8f, 1f);
-            if (GUI.Button(new Rect(x, y, w, 75), T("العب مع صاحبك (نفس الواي فاي)"), _button)) OpenLobby();
+            if (GUI.Button(new Rect(x, y, w, 75), T(L("العب مع صديق (الشبكة نفسها)", "Play a friend (same Wi-Fi)")), _button)) OpenLobby();
             y += 87;
             GUI.backgroundColor = new Color(0.85f, 0.7f, 1f);
-            if (GUI.Button(new Rect(x, y, w, 60), T("جرّب الكروت المطبوعة"), _button)) OpenScanner();
+            if (GUI.Button(new Rect(x, y, w, 60), T(L("جرّب البطاقات المطبوعة", "Try printed cards")), _button)) OpenScanner();
             GUI.backgroundColor = Color.white;
             y += 68;
-            if (GUI.Button(new Rect(x, y, w, 50), T(CreatureAudio.Muted ? "الأصوات: مقفولة" : "الأصوات: شغالة"), _button))
+            if (GUI.Button(new Rect(x, y, w / 2 - 4, 50), T(CreatureAudio.Muted ? L("الأصوات: مغلقة", "Sound: off") : L("الأصوات: مفعّلة", "Sound: on")), _button))
             {
                 CreatureAudio.Muted = !CreatureAudio.Muted;
                 AudioListener.volume = CreatureAudio.Muted ? 0f : 1f;
+            }
+            // Shown in the other language, so a player who can't read the current one can still find it.
+            if (GUI.Button(new Rect(x + w / 2 + 4, y, w / 2 - 4, 50), Loc.IsArabic ? "English" : T("العربية"), _button))
+            {
+                Loc.Current = Loc.IsArabic ? Lang.En : Lang.Ar;
+                PlayerPrefs.SetString(LanguageKey, Loc.Current.ToString());
+                PlayerPrefs.Save();
+                _voice?.ApplyLanguage();
             }
         }
 
@@ -420,10 +432,10 @@ namespace StoneRift.App
             var panel = Ui(new Rect(20, 40, w, 170));
             GUI.Box(panel, GUIContent.none, _box);
             string text = !string.IsNullOrEmpty(_rig.Status) ? _rig.Status
-                : _placer.HasTarget ? "المس الشاشة علشان تحط الساحة هنا"
-                : "وجّه الكاميرا للترابيزة وحرّك الموبايل ببطء لحد ما تظهر الدائرة";
+                : _placer.HasTarget ? L("المس الشاشة لتضع الحلبة هنا", "Tap the screen to place the arena here")
+                : L("وجّه الكاميرا نحو الطاولة وحرّك الهاتف ببطء حتى تظهر الدائرة", "Point the camera at the table and move the phone slowly until the circle appears");
             GUI.Label(new Rect(30, 50, w - 20, 100), T(text), _label);
-            if (!_rig.Fallback && GUI.Button(Ui(new Rect(20 + w / 2 - 150, 150, 300, 50)), T("العب من غير AR"), _button))
+            if (!_rig.Fallback && GUI.Button(Ui(new Rect(20 + w / 2 - 150, 150, 300, 50)), T(L("العب دون واقع معزّز", "Play without AR")), _button))
                 _rig.EnableFallback("");
         }
 
@@ -434,12 +446,12 @@ namespace StoneRift.App
             var me = _game.Players[Me];
             var bot = _game.Players[Opp];
             float third = VW / 3;
-            GUI.Label(new Rect(0, 4, third, 44), T($"إنت: {me.Life}") , _label);
-            GUI.Label(new Rect(0, 44, third, 40), T($"طاقة {me.Energy}/{me.MaxEnergy}  ديك {me.Deck.Count}"), _label);
-            string turn = _game.Phase == Phase.GameOver ? "انتهى" : _game.ActivePlayer == Me ? "دورك" : "دور " + OpponentName;
+            GUI.Label(new Rect(0, 4, third, 44), T(L($"أنت: {me.Life}", $"You: {me.Life}")) , _label);
+            GUI.Label(new Rect(0, 44, third, 40), T(L($"طاقة {me.Energy}/{me.MaxEnergy}  مجموعة {me.Deck.Count}", $"Energy {me.Energy}/{me.MaxEnergy}  Deck {me.Deck.Count}")), _label);
+            string turn = _game.Phase == Phase.GameOver ? L("انتهت", "Over") : _game.ActivePlayer == Me ? L("دورك", "Your turn") : L("دور ", "Turn: ") + OpponentName;
             GUI.Label(new Rect(third, 4, third, 44), T(turn), _big);
             GUI.Label(new Rect(third * 2, 4, third, 44), T($"{OpponentName}: {bot.Life}"), _label);
-            GUI.Label(new Rect(third * 2, 44, third, 40), T($"طاقة {bot.Energy}/{bot.MaxEnergy}  إيد {bot.Hand.Count}"), _label);
+            GUI.Label(new Rect(third * 2, 44, third, 40), T(L($"طاقة {bot.Energy}/{bot.MaxEnergy}  يد {bot.Hand.Count}", $"Energy {bot.Energy}/{bot.MaxEnergy}  Hand {bot.Hand.Count}")), _label);
 
             var msg = !string.IsNullOrEmpty(_voice.Status) && (_voice.Listening || _voice.Thinking) ? _voice.Status : _message;
             if (!string.IsNullOrEmpty(msg))
@@ -455,9 +467,9 @@ namespace StoneRift.App
             float w = Mathf.Min(VW - 40, 500), x = (VW - w) / 2;
             var r = Ui(new Rect(x, 280, w, 300));
             GUI.Box(r, GUIContent.none, _box);
-            GUI.Label(new Rect(x, 300, w, 80), T(_game.Winner == Me ? "كسبت!" : "خسرت"), _big);
-            if (VsBot && GUI.Button(new Rect(x + 30, 400, w - 60, 70), T("ماتش جديد"), _button)) StartMatch();
-            if (GUI.Button(new Rect(x + 30, 485, w - 60, 70), T("القايمة"), _button)) BackToMenu();
+            GUI.Label(new Rect(x, 300, w, 80), T(_game.Winner == Me ? L("فزت!", "You win!") : L("خسرت", "You lost")), _big);
+            if (VsBot && GUI.Button(new Rect(x + 30, 400, w - 60, 70), T(L("مباراة جديدة", "New match")), _button)) StartMatch();
+            if (GUI.Button(new Rect(x + 30, 485, w - 60, 70), T(L("القائمة", "Menu")), _button)) BackToMenu();
         }
 
         void DrawActions()
@@ -475,18 +487,18 @@ namespace StoneRift.App
             {
                 GUI.enabled = true;
                 _typed = GUI.TextField(new Rect(10, y, VW - 230, h), _typed, _button);
-                if (GUI.Button(new Rect(VW - 215, y, 100, h), T("نفّذ"), _button) && _typed.Trim().Length > 0)
+                if (GUI.Button(new Rect(VW - 215, y, 100, h), T(L("نفّذ", "Go")), _button) && _typed.Trim().Length > 0)
                 {
                     OnHeard(new List<string> { _typed });
                     _typed = "";
                     _typing = false;
                 }
-                if (GUI.Button(new Rect(VW - 110, y, 100, h), T("إلغاء"), _button)) _typing = false;
+                if (GUI.Button(new Rect(VW - 110, y, 100, h), T(L("إلغاء", "Cancel")), _button)) _typing = false;
             }
             else if (_targetingTechnique >= 0)
             {
-                GUI.Label(new Rect(10, y, VW - 140, h), T("المس الكائن اللي عايز تستخدم عليه التقنية"), _label);
-                if (GUI.Button(new Rect(VW - 125, y, 115, h), T("إلغاء"), _button)) _targetingTechnique = -1;
+                GUI.Label(new Rect(10, y, VW - 140, h), T(L("المس الكائن الذي تريد استخدام التقنية عليه", "Tap the creature to use the technique on")), _label);
+                if (GUI.Button(new Rect(VW - 125, y, 115, h), T(L("إلغاء", "Cancel")), _button)) _targetingTechnique = -1;
             }
             else if (hand != null)
             {
@@ -495,12 +507,12 @@ namespace StoneRift.App
                 switch (def.Type)
                 {
                     case CardType.Creature:
-                        buttons.Add(("استدعاء هجوم", new SummonCreature { Player = Me, CardId = hand.InstanceId, Position = Position.Attack }));
-                        buttons.Add(("استدعاء دفاع", new SummonCreature { Player = Me, CardId = hand.InstanceId, Position = Position.Guard }));
+                        buttons.Add((L("استدعاء للهجوم", "Summon: attack"), new SummonCreature { Player = Me, CardId = hand.InstanceId, Position = Position.Attack }));
+                        buttons.Add((L("استدعاء للدفاع", "Summon: guard"), new SummonCreature { Player = Me, CardId = hand.InstanceId, Position = Position.Guard }));
                         break;
-                    case CardType.Trap: buttons.Add(("حط الفخ", new SetTrap { Player = Me, CardId = hand.InstanceId })); break;
-                    case CardType.Field: buttons.Add(("العب الساحة", new PlayField { Player = Me, CardId = hand.InstanceId })); break;
-                    case CardType.Technique: buttons.Add(("استخدم", new UseTechnique { Player = Me, CardId = hand.InstanceId })); break;
+                    case CardType.Trap: buttons.Add((L("ضع الفخ", "Set trap"), new SetTrap { Player = Me, CardId = hand.InstanceId })); break;
+                    case CardType.Field: buttons.Add((L("فعّل الحلبة", "Play field"), new PlayField { Player = Me, CardId = hand.InstanceId })); break;
+                    case CardType.Technique: buttons.Add((L("استخدم", "Use"), new UseTechnique { Player = Me, CardId = hand.InstanceId })); break;
                 }
                 float bw = (VW - 20) / (buttons.Count + 1);
                 for (int i = 0; i < buttons.Count; i++)
@@ -511,37 +523,37 @@ namespace StoneRift.App
                     {
                         var err = _game.Validate(new UseTechnique { Player = Me, CardId = cs.CardId, TargetId = -1 });
                         if (err == ActionError.NotEnoughEnergy) Say(ErrorText(err));
-                        else { _targetingTechnique = cs.CardId; Say("المس الهدف"); }
+                        else { _targetingTechnique = cs.CardId; Say(L("المس الهدف", "Tap the target")); }
                     }
                     else Run(action);
                     _selectedHandCard = -1;
                 }
-                if (GUI.Button(new Rect(10 + buttons.Count * bw, y, bw - 8, h), T("إلغاء"), _button)) _selectedHandCard = -1;
+                if (GUI.Button(new Rect(10 + buttons.Count * bw, y, bw - 8, h), T(L("إلغاء", "Cancel")), _button)) _selectedHandCard = -1;
             }
             else if (creature != null)
             {
                 float bw = (VW - 20) / 3;
-                if (GUI.Button(new Rect(10, y, bw - 8, h), T("هجوم مباشر"), _button))
+                if (GUI.Button(new Rect(10, y, bw - 8, h), T(L("هجوم مباشر", "Direct attack")), _button))
                     Run(new Attack { Player = Me, AttackerId = creature.InstanceId });
-                if (GUI.Button(new Rect(10 + bw, y, bw - 8, h), T(creature.Position == Position.Attack ? "وضع الدفاع" : "وضع الهجوم"), _button))
+                if (GUI.Button(new Rect(10 + bw, y, bw - 8, h), T(creature.Position == Position.Attack ? L("وضع الدفاع", "Guard") : L("وضع الهجوم", "Attack stance")), _button))
                     Run(new ChangePosition { Player = Me, CreatureId = creature.InstanceId });
-                if (GUI.Button(new Rect(10 + bw * 2, y, bw - 8, h), T("إلغاء"), _button)) _selectedCreature = -1;
+                if (GUI.Button(new Rect(10 + bw * 2, y, bw - 8, h), T(L("إلغاء", "Cancel")), _button)) _selectedCreature = -1;
             }
             else
             {
                 float bw = (VW - 20) / 4;
                 GUI.backgroundColor = _voice.Listening ? new Color(1f, 0.35f, 0.35f) : _voice.Ready ? new Color(1f, 0.85f, 0.4f) : new Color(0.7f, 0.7f, 0.7f);
-                string micLabel = _voice.Listening ? "خلصت" : _voice.Thinking ? "بفكّر…" : "اتكلم";
+                string micLabel = _voice.Listening ? L("انتهيت", "Done") : _voice.Thinking ? L("أفكّر…", "Thinking…") : L("تحدّث", "Speak");
                 if (GUI.Button(new Rect(10, y, bw * 1.5f - 8, h), T(micLabel), _button))
                 {
                     _voice.Toggle();
                     if (!_voice.Listening && !_voice.Thinking) Say(_voice.Status);
                 }
                 GUI.backgroundColor = Color.white;
-                if (GUI.Button(new Rect(10 + bw * 1.5f, y, bw * 0.75f - 8, h), T("اكتب"), _button)) _typing = true;
-                if (GUI.Button(new Rect(10 + bw * 2.25f, y, bw - 8, h), T("إنهاء الدور"), _button)) Run(new EndTurn { Player = Me });
+                if (GUI.Button(new Rect(10 + bw * 1.5f, y, bw * 0.75f - 8, h), T(L("اكتب", "Type")), _button)) _typing = true;
+                if (GUI.Button(new Rect(10 + bw * 2.25f, y, bw - 8, h), T(L("إنهاء الدور", "End turn")), _button)) Run(new EndTurn { Player = Me });
                 GUI.enabled = true;
-                if (GUI.Button(new Rect(10 + bw * 3.25f, y, bw * 0.75f - 8, h), T("نقل الساحة"), _button)) _placer.ResetPlacement();
+                if (GUI.Button(new Rect(10 + bw * 3.25f, y, bw * 0.75f - 8, h), T(L("نقل الحلبة", "Move arena")), _button)) _placer.ResetPlacement();
             }
             GUI.enabled = true;
         }
@@ -563,15 +575,15 @@ namespace StoneRift.App
                 GUI.backgroundColor = Color.Lerp(CreatureView.FactionColor(def.Faction), Color.white, _selectedHandCard == c.InstanceId ? 0.7f : 0.25f);
                 GUI.enabled = _game.ActivePlayer == Me && !_busy;
                 string stats = def.Type == CardType.Creature ? $"{def.Attack} / {def.Defense}" : T(TypeName(def.Type));
-                string text = T(def.NameAr.Split('،')[0]) + "\n" + T($"طاقة {def.Cost}") + "\n" + stats;
-                var content = new GUIContent(text, T(def.TextAr));
+                string text = T(def.Name.Split('،')[0]) + "\n" + T(L($"طاقة {def.Cost}", $"Energy {def.Cost}")) + "\n" + stats;
+                var content = new GUIContent(text, T(def.Text));
                 var style = new GUIStyle(_card);
                 style.normal.textColor = affordable ? Color.white : new Color(1, 1, 1, 0.45f);
                 if (GUI.Button(new Rect(gap + i * (cw + gap), 0, cw, h - 30), content, style))
                 {
                     _selectedHandCard = _selectedHandCard == c.InstanceId ? -1 : c.InstanceId;
                     _selectedCreature = -1;
-                    if (_selectedHandCard >= 0) Say(def.NameAr + ": " + def.TextAr);
+                    if (_selectedHandCard >= 0) Say(def.Name + ": " + def.Text);
                 }
             }
             GUI.EndScrollView();

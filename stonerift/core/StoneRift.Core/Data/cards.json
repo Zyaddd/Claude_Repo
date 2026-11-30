@@ -21,7 +21,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "لما يدمّر كائن في معركة، الخصم يخسر 300 نقطة زيادة.",
+    "TextAr": "إذا دمّر كائنًا في معركة، يخسر الخصم 300 نقطة إضافية.",
+    "TextEn": "When it destroys a creature in battle, the opponent loses 300 extra life.",
     "ModelId": "magron"
   },
   {
@@ -45,7 +46,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "سريع: يقدر يهاجم في نفس الدور اللي نزل فيه.",
+    "TextAr": "سريع: يستطيع الهجوم في الدور الذي استُدعي فيه.",
+    "TextEn": "Swift: can attack the turn it is summoned.",
     "ModelId": "ember_blade"
   },
   {
@@ -62,7 +64,8 @@
     "Attack": 700,
     "Defense": 300,
     "Effects": [],
-    "TextAr": "شرارة صغيرة بتنزل بسرعة.",
+    "TextAr": "شرارة صغيرة تدخل الحلبة بسرعة.",
+    "TextEn": "A small spark that enters the arena fast.",
     "ModelId": "wahaj"
   },
   {
@@ -85,7 +88,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "سريع: يقدر يهاجم في نفس الدور اللي نزل فيه.",
+    "TextAr": "سريع: يستطيع الهجوم في الدور الذي استُدعي فيه.",
+    "TextEn": "Swift: can attack the turn it is summoned.",
     "ModelId": "wameed"
   },
   {
@@ -109,7 +113,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "سريع: يقدر يهاجم في نفس الدور اللي نزل فيه.",
+    "TextAr": "سريع: يستطيع الهجوم في الدور الذي استُدعي فيه.",
+    "TextEn": "Swift: can attack the turn it is summoned.",
     "ModelId": "voltix"
   },
   {
@@ -132,7 +137,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "لما ينزل، يجمّد أقوى كائن عند الخصم لدور واحد.",
+    "TextAr": "عند استدعائه، يجمّد أقوى كائنات الخصم لدور واحد.",
+    "TextEn": "When summoned, freezes the opponent's strongest creature for one turn.",
     "ModelId": "tayyar"
   },
   {
@@ -150,7 +156,8 @@
     "Attack": 2300,
     "Defense": 2100,
     "Effects": [],
-    "TextAr": "موجة عملاقة متجسّدة.",
+    "TextAr": "موجة عملاقة اتخذت جسدًا من صخر وماء.",
+    "TextEn": "A giant wave given a body of rock and water.",
     "ModelId": "ubab"
   },
   {
@@ -168,7 +175,8 @@
     "Attack": 400,
     "Defense": 1200,
     "Effects": [],
-    "TextAr": "صغير بس دفاعه صلب.",
+    "TextAr": "صغير الحجم، لكن دفاعه صلب.",
+    "TextEn": "Small, but its defence is solid.",
     "ModelId": "quarton"
   },
   {
@@ -192,7 +200,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "محدش يقدر يهاجمه في دور الخصم اللي بعد ما نزل.",
+    "TextAr": "لا يمكن مهاجمته في دور الخصم التالي لاستدعائه.",
+    "TextEn": "Cannot be attacked during the opponent's turn after it is summoned.",
     "ModelId": "mirror_warden"
   },
   {
@@ -210,7 +219,8 @@
     "Attack": 2600,
     "Defense": 2900,
     "Effects": [],
-    "TextAr": "أتقل كائن بلوري معروف.",
+    "TextAr": "أثقل كائن بلوري معروف.",
+    "TextEn": "The heaviest crystal creature known.",
     "ModelId": "titanox"
   },
   {
@@ -233,7 +243,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "محدش يقدر يهاجمه في دور الخصم اللي بعد ما نزل.",
+    "TextAr": "لا يمكن مهاجمته في دور الخصم التالي لاستدعائه.",
+    "TextEn": "Cannot be attacked during the opponent's turn after it is summoned.",
     "ModelId": "madar"
   },
   {
@@ -257,7 +268,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "لما يدمّر كائن في معركة، الخصم يخسر 400 نقطة زيادة.",
+    "TextAr": "إذا دمّر كائنًا في معركة، يخسر الخصم 400 نقطة إضافية.",
+    "TextEn": "When it destroys a creature in battle, the opponent loses 400 extra life.",
     "ModelId": "thiqal"
   },
   {
@@ -279,7 +291,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "تدمّر كل الكائنات (عندك وعند الخصم) اللي دفاعها أقل من 1000.",
+    "TextAr": "تدمّر كل الكائنات التي يقلّ دفاعها عن 1000، لدى الطرفين.",
+    "TextEn": "Destroys every creature, on both sides, with defence below 1000.",
     "ModelId": "gravity_wave"
   },
   {
@@ -301,7 +314,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "يدمّر كائن واحد عند الخصم.",
+    "TextAr": "يدمّر كائنًا واحدًا من كائنات الخصم.",
+    "TextEn": "Destroys one of the opponent's creatures.",
     "ModelId": "core_beam"
   },
   {
@@ -323,7 +337,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "كائن من كائناتك ياخد 700 هجوم زيادة لحد آخر الدور.",
+    "TextAr": "يمنح أحد كائناتك 700 هجوم إضافية حتى نهاية الدور.",
+    "TextEn": "One of your creatures gains 700 attack until the end of the turn.",
     "ModelId": "overcharge"
   },
   {
@@ -346,7 +361,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "يعيد تشكيل آخر كائن اتدمّر عندك ويرجّعه الحلبة.",
+    "TextAr": "يعيد تشكيل آخر كائن دُمّر لديك ويعيده إلى الحلبة.",
+    "TextEn": "Reshapes the last of your creatures that was destroyed and returns it to the arena.",
     "ModelId": "reforge"
   },
   {
@@ -368,7 +384,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "اسحب كارتين.",
+    "TextAr": "اسحب بطاقتين.",
+    "TextEn": "Draw two cards.",
     "ModelId": "energy_crystal"
   },
   {
@@ -390,7 +407,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "الخصم يخسر 500 نقطة حياة.",
+    "TextAr": "يخسر الخصم 500 نقطة حياة.",
+    "TextEn": "The opponent loses 500 life.",
     "ModelId": "lava_burst"
   },
   {
@@ -412,7 +430,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "يجمّد كائن عند الخصم لدور واحد.",
+    "TextAr": "يجمّد كائنًا من كائنات الخصم لدور واحد.",
+    "TextEn": "Freezes one of the opponent's creatures for one turn.",
     "ModelId": "deep_freeze"
   },
   {
@@ -435,7 +454,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "فخ: لما الخصم يهاجم، الهجوم يرتد ويخسر نص قوة الكائن المهاجم.",
+    "TextAr": "فخ: عندما يهاجم الخصم، يرتدّ الهجوم فيخسر نصف قوة الكائن المهاجم.",
+    "TextEn": "Trap: when the opponent attacks, the attack bounces back and they lose half the attacker's power.",
     "ModelId": "crystal_mirror"
   },
   {
@@ -457,7 +477,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "فخ: لما كائنك يتهاجم، يتحول لوضع الدفاع وياخد 1000 دفاع زيادة.",
+    "TextAr": "فخ: عندما يُهاجَم كائنك، يتحول إلى وضع الدفاع ويكسب 1000 دفاع إضافية.",
+    "TextEn": "Trap: when your creature is attacked, it switches to guard and gains 1000 defence.",
     "ModelId": "hex_shield"
   },
   {
@@ -479,7 +500,8 @@
         "Faction": "None"
       }
     ],
-    "TextAr": "فخ: لما الخصم يهاجم، الهجوم يتلغي والكائن المهاجم يتجمّد.",
+    "TextAr": "فخ: عندما يهاجم الخصم، يُلغى الهجوم ويتجمّد الكائن المهاجم.",
+    "TextEn": "Trap: when the opponent attacks, the attack is cancelled and the attacker is frozen.",
     "ModelId": "ice_vortex"
   },
   {
@@ -501,7 +523,8 @@
         "Faction": "Magma"
       }
     ],
-    "TextAr": "الحلبة كلها تتحول لأرض بركانية. كائنات الماجما (عند الاتنين) تاخد 300 هجوم زيادة.",
+    "TextAr": "تتحول الحلبة كلها إلى أرض بركانية، وتكسب كائنات الحمم لدى الطرفين 300 هجوم إضافية.",
+    "TextEn": "The whole arena becomes volcanic ground. Magma creatures on both sides gain 300 attack.",
     "ModelId": "volcano_heart"
   },
   {
@@ -523,7 +546,8 @@
         "Faction": "Tide"
       }
     ],
-    "TextAr": "الحلبة تغرق في مية متجمدة. كائنات التيار (عند الاتنين) تاخد 400 هجوم زيادة.",
+    "TextAr": "تغمر الحلبة مياه متجمدة، وتكسب كائنات المد لدى الطرفين 400 هجوم إضافية.",
+    "TextEn": "The arena floods with frozen water. Tide creatures on both sides gain 400 attack.",
     "ModelId": "frozen_ocean"
   }
 ]

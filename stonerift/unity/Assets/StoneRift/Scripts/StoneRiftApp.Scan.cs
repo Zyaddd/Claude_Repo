@@ -20,14 +20,14 @@ namespace StoneRift.App
         {
             if (_rig.Fallback)
             {
-                _scanStatus = "المسح محتاج AR، والموبايل ده مبيدعمهوش";
+                _scanStatus = L("يتطلب المسح الواقع المعزّز، وهذا الهاتف لا يدعمه.", "Scanning needs AR, which this phone doesn't support.");
                 _mode = Mode.Scan;
                 return;
             }
             var library = Resources.Load<XRReferenceImageLibrary>("StoneRiftCardLibrary");
             if (library == null)
             {
-                _scanStatus = "مكتبة صور الكروت مش موجودة في النسخة دي";
+                _scanStatus = L("مكتبة صور البطاقات غير موجودة في هذه النسخة.", "The card image library is missing from this build.");
                 _mode = Mode.Scan;
                 return;
             }
@@ -35,7 +35,7 @@ namespace StoneRift.App
             _rig.Images.requestedMaxNumberOfMovingImages = 4;
             _rig.Images.enabled = true;
             _rig.SetPlanesVisible(false);
-            _scanStatus = "حط كارت مطبوع على الترابيزة ووجّه الكاميرا عليه";
+            _scanStatus = L("ضع بطاقة مطبوعة على الطاولة ووجّه الكاميرا نحوها", "Put a printed card on the table and point the camera at it");
             _mode = Mode.Scan;
         }
 
@@ -66,8 +66,8 @@ namespace StoneRift.App
                 hologram.SetActive(tracking);
                 if (tracking) visible++;
             }
-            _scanStatus = visible == 0 ? "حط كارت مطبوع على الترابيزة ووجّه الكاميرا عليه"
-                        : visible == 1 ? "لقيت كارت!" : $"لقيت {visible} كروت";
+            _scanStatus = visible == 0 ? L("ضع بطاقة مطبوعة على الطاولة ووجّه الكاميرا نحوها", "Put a printed card on the table and point the camera at it")
+                        : visible == 1 ? L("وجدت بطاقة!", "Found a card!") : L($"وجدت {visible} بطاقات", $"Found {visible} cards");
         }
 
         GameObject CreateHologram(ARTrackedImage image)
@@ -98,7 +98,7 @@ namespace StoneRift.App
                 var tm = label.AddComponent<TextMesh>();
                 tm.font = Fonts.Default;
                 label.GetComponent<MeshRenderer>().sharedMaterial = Fonts.Default.material;
-                tm.text = ArabicShaper.Fix(def.NameAr);
+                tm.text = ArabicShaper.Fix(def.Name);
                 tm.fontSize = 48;
                 tm.characterSize = 0.0022f;
                 tm.anchor = TextAnchor.LowerCenter;
@@ -113,7 +113,7 @@ namespace StoneRift.App
             var panel = Ui(new Rect(20, 30, w, 110));
             GUI.Box(panel, GUIContent.none, _box);
             GUI.Label(new Rect(30, 40, w - 20, 90), T(_scanStatus), _label);
-            if (GUI.Button(Ui(new Rect(20, VirtualHeight - 100, w, 75)), T("رجوع"), _button)) CloseScanner();
+            if (GUI.Button(Ui(new Rect(20, VirtualHeight - 100, w, 75)), T(L("رجوع", "Back")), _button)) CloseScanner();
         }
     }
 }

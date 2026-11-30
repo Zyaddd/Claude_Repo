@@ -37,14 +37,14 @@ namespace StoneRift.App
 
         void OpenLobby()
         {
-            if (string.IsNullOrEmpty(_playerName)) _playerName = PlayerPrefs.GetString(NameKey, "لاعب");
+            if (string.IsNullOrEmpty(_playerName)) _playerName = PlayerPrefs.GetString(NameKey, L("لاعب", "Player"));
             _mode = Mode.Lobby;
             _lobbyStatus = "";
             AcquireMulticastLock();
             try { if (_browser == null) _browser = new LanBrowser(); }
             catch (Exception e)
             {
-                _lobbyStatus = "مش قادر أدوّر على ماتشات قريبة. اكتب عنوان صاحبك بدل كده.";
+                _lobbyStatus = L("تعذّر البحث عن مباريات قريبة. اكتب عنوان صديقك بدلًا من ذلك.", "Can't search for nearby matches. Type your friend's address instead.");
                 Debug.LogWarning("[StoneRift] Discovery unavailable: " + e.Message);
             }
         }
@@ -60,7 +60,7 @@ namespace StoneRift.App
 
             _session = MatchSession.CreateHost(_db, _playerName, DeckCards(_playerDeck), Environment.TickCount);
             Subscribe(_session);
-            _lobbyStatus = "مستني صاحبك يدخل…";
+            _lobbyStatus = L("بانتظار انضمام صديقك…", "Waiting for your friend to join…");
         }
 
         void JoinMatch(string address, int port)
@@ -74,7 +74,7 @@ namespace StoneRift.App
             }
             _hostAddress = address;
             _hostPort = port;
-            _lobbyStatus = $"بتصل بـ {address}…";
+            _lobbyStatus = L($"جارٍ الاتصال بـ {address}…", $"Connecting to {address}…");
             Connect();
         }
 
@@ -93,7 +93,7 @@ namespace StoneRift.App
                 _beacon?.Dispose();
                 _beacon = null;
                 BeginPlaying();
-                Say($"إنت ضد {s.OpponentName}. " + (_game.ActivePlayer == Me ? "العملة وقعت لصالحك، ابدأ!" : s.OpponentName + " هيبدأ"));
+                Say(L($"أنت ضد {s.OpponentName}. ", $"You vs {s.OpponentName}. ") + (_game.ActivePlayer == Me ? L("القرعة لصالحك، ابدأ!", "You won the toss. Your move!") : s.OpponentName + L(" يبدأ", " goes first")));
             };
             s.ActionApplied += (_, events) => _eventQueue.Enqueue(events);
             s.Rebuilt += () =>
@@ -101,7 +101,7 @@ namespace StoneRift.App
                 _game = s.Game;
                 _eventQueue.Clear();
                 _needsSync = true;
-                Say("رجعنا! الماتش متزامن");
+                Say(L("عاد الاتصال، والمباراة متزامنة.", "Reconnected. The match is in sync."));
             };
             s.RequestRejected += e => Say(ErrorText(e));
         }
@@ -116,7 +116,7 @@ namespace StoneRift.App
             if (_connecting != null && _connecting.IsCompleted)
             {
                 if (_connecting.Status == TaskStatus.RanToCompletion) _session.Attach(_connecting.Result);
-                else if (_mode == Mode.Lobby) _lobbyStatus = "معرفتش أوصل للماتش. اتأكد إنكم على نفس الواي فاي.";
+                else if (_mode == Mode.Lobby) _lobbyStatus = L("تعذّر الوصول إلى المباراة. تأكّدا أنكما على الشبكة نفسها.", "Couldn't reach the match. Make sure you're both on the same Wi-Fi.");
                 _connecting = null;
             }
 
@@ -130,12 +130,12 @@ namespace StoneRift.App
                 Connect();
             }
 
-            if (_session.State == SessionState.Failed && _mode == Mode.Lobby) _lobbyStatus = _session.FailureReason ?? "معرفتش أدخل الماتش";
+            if (_session.State == SessionState.Failed && _mode == Mode.Lobby) _lobbyStatus = _session.FailureReason ?? L("تعذّر الانضمام إلى المباراة", "Couldn't join the match");
         }
 
         void SaveName()
         {
-            _playerName = string.IsNullOrWhiteSpace(_playerName) ? "لاعب" : _playerName.Trim();
+            _playerName = string.IsNullOrWhiteSpace(_playerName) ? L("لاعب", "Player") : _playerName.Trim();
             PlayerPrefs.SetString(NameKey, _playerName);
         }
 
@@ -207,57 +207,57 @@ namespace StoneRift.App
         {
             float w = Mathf.Min(VW - 40, 560), x = (VW - w) / 2, y = 60;
             GUI.Box(new Rect(0, 0, VW, VirtualHeight), GUIContent.none, _box);
-            GUI.Label(new Rect(x, y, w, 50), T("العب مع صاحبك"), _big);
+            GUI.Label(new Rect(x, y, w, 50), T(L("العب مع صديق", "Play a friend")), _big);
             y += 60;
-            GUI.Label(new Rect(x, y, w, 50), T("لازم تكونوا على نفس الواي فاي، أو واحد فيكم يشغّل هوت سبوت والتاني يدخل عليه."), _label);
+            GUI.Label(new Rect(x, y, w, 50), T(L("يجب أن تكونا على الشبكة نفسها، أو يشغّل أحدكما نقطة اتصال ويتصل بها الآخر.", "You must be on the same Wi-Fi, or one of you turns on a hotspot and the other joins it.")), _label);
             y += 70;
 
-            GUI.Label(new Rect(x, y, w * 0.35f, 50), T("اسمك:"), _label);
+            GUI.Label(new Rect(x, y, w * 0.35f, 50), T(L("اسمك:", "Your name:")), _label);
             _playerName = GUI.TextField(new Rect(x + w * 0.35f, y, w * 0.65f, 50), _playerName ?? "", 20, _button);
             y += 60;
-            GUI.Label(new Rect(x, y, w, 40), T("الديك: " + ResolveDeck(_playerDeck).NameAr), _label);
+            GUI.Label(new Rect(x, y, w, 40), T(L("المجموعة: ", "Deck: ") + ResolveDeck(_playerDeck).Name), _label);
             y += 55;
 
             bool hosting = _session != null && _session.IsHost;
             if (hosting)
             {
                 var addresses = NetInfo.LocalIPv4Addresses();
-                string addr = addresses.Count > 0 ? string.Join("  أو  ", addresses.Select(a => a + ":" + _tcpHost.Port)) : "?";
-                GUI.Label(new Rect(x, y, w, 50), T("الماتش بتاعك ظاهر لصحابك القريبين."), _label);
+                string addr = addresses.Count > 0 ? string.Join(L("  أو  ", "  or  "), addresses.Select(a => a + ":" + _tcpHost.Port)) : "?";
+                GUI.Label(new Rect(x, y, w, 50), T(L("مباراتك ظاهرة لأصدقائك القريبين.", "Your match is visible to nearby friends.")), _label);
                 y += 50;
-                GUI.Label(new Rect(x, y, w, 60), T("لو مش ظاهر عندهم، يكتبوا العنوان ده:") + "\n" + addr, _label);
+                GUI.Label(new Rect(x, y, w, 60), T(L("إن لم تظهر لديهم، فليكتبوا هذا العنوان:", "If they can't see it, they can type this address:")) + "\n" + addr, _label);
                 y += 80;
             }
             else
             {
                 GUI.backgroundColor = new Color(0.45f, 1f, 0.55f);
-                if (GUI.Button(new Rect(x, y, w, 75), T("اعمل ماتش وخلّي صاحبك يدخل"), _button)) HostMatch();
+                if (GUI.Button(new Rect(x, y, w, 75), T(L("أنشئ مباراة ودع صديقك ينضم", "Host a match for your friend")), _button)) HostMatch();
                 GUI.backgroundColor = Color.white;
                 y += 90;
 
-                GUI.Label(new Rect(x, y, w, 40), T("أو ادخل ماتش قريب:"), _label);
+                GUI.Label(new Rect(x, y, w, 40), T(L("أو انضم إلى مباراة قريبة:", "Or join a nearby match:")), _label);
                 y += 45;
                 var hosts = _browser?.Hosts ?? new List<FoundHost>();
                 float listH = 170;
                 _lobbyScroll = GUI.BeginScrollView(new Rect(x, y, w, listH), _lobbyScroll, new Rect(0, 0, w - 20, Mathf.Max(listH, hosts.Count * 70)));
-                if (hosts.Count == 0) GUI.Label(new Rect(0, 0, w - 20, 60), T("بدوّر…"), _label);
+                if (hosts.Count == 0) GUI.Label(new Rect(0, 0, w - 20, 60), T(L("جارٍ البحث…", "Searching…")), _label);
                 for (int i = 0; i < hosts.Count; i++)
-                    if (GUI.Button(new Rect(0, i * 70, w - 20, 62), T("ادخل ماتش " + hosts[i].Name), _button))
+                    if (GUI.Button(new Rect(0, i * 70, w - 20, 62), T(L("انضم إلى مباراة ", "Join ") + hosts[i].Name), _button))
                         JoinMatch(hosts[i].Address, hosts[i].Port);
                 GUI.EndScrollView();
                 y += listH + 10;
 
-                GUI.Label(new Rect(x, y, w, 40), T("أو اكتب العنوان اللي ظاهر عند صاحبك:"), _label);
+                GUI.Label(new Rect(x, y, w, 40), T(L("أو اكتب العنوان الظاهر لدى صديقك:", "Or type the address shown on your friend's phone:")), _label);
                 y += 45;
                 _manualAddress = GUI.TextField(new Rect(x, y, w * 0.68f, 60), _manualAddress, 40, _button);
-                if (GUI.Button(new Rect(x + w * 0.7f, y, w * 0.3f, 60), T("ادخل"), _button) && TryParseAddress(_manualAddress, out var host, out var port))
+                if (GUI.Button(new Rect(x + w * 0.7f, y, w * 0.3f, 60), T(L("انضم", "Join")), _button) && TryParseAddress(_manualAddress, out var host, out var port))
                     JoinMatch(host, port);
                 y += 75;
             }
 
             if (!string.IsNullOrEmpty(_lobbyStatus)) GUI.Label(new Rect(x, y, w, 70), T(_lobbyStatus), _label);
 
-            if (GUI.Button(new Rect(x, VirtualHeight - 95, w, 70), T(hosting ? "إلغاء الماتش" : "رجوع"), _button))
+            if (GUI.Button(new Rect(x, VirtualHeight - 95, w, 70), T(hosting ? L("إلغاء المباراة", "Cancel match") : L("رجوع", "Back")), _button))
             {
                 if (hosting) { EndSession(); _lobbyStatus = ""; }
                 else BackToMenu();
@@ -286,15 +286,15 @@ namespace StoneRift.App
             switch (_session.State)
             {
                 case SessionState.Reconnecting:
-                    text = _session.IsHost ? $"الاتصال بـ {_session.OpponentName} اتقطع. الماتش محفوظ، مستنيينه يرجع…"
-                                           : "الاتصال اتقطع. الماتش محفوظ، بحاول أرجع…";
+                    text = _session.IsHost ? L($"انقطع الاتصال بـ {_session.OpponentName}. المباراة محفوظة، بانتظار عودته…", $"Lost connection to {_session.OpponentName}. The match is saved; waiting for them…")
+                                           : L("انقطع الاتصال. المباراة محفوظة، جارٍ إعادة الاتصال…", "Connection lost. The match is saved; reconnecting…");
                     break;
-                case SessionState.Ended: text = $"{OpponentName} خرج من الماتش"; break;
-                case SessionState.Failed: text = _session.FailureReason ?? "حصلت مشكلة في الاتصال"; break;
-                default: text = "بتصل…"; break;
+                case SessionState.Ended: text = L($"غادر {OpponentName} المباراة", $"{OpponentName} left the match"); break;
+                case SessionState.Failed: text = _session.FailureReason ?? L("حدثت مشكلة في الاتصال", "A connection problem occurred"); break;
+                default: text = L("جارٍ الاتصال…", "Connecting…"); break;
             }
             GUI.Label(new Rect(x + 10, r.y + 15, w - 20, 110), T(text), _label);
-            if (GUI.Button(new Rect(x + 30, r.y + 135, w - 60, 65), T("اخرج من الماتش"), _button)) BackToMenu();
+            if (GUI.Button(new Rect(x + 30, r.y + 135, w - 60, 65), T(L("غادر المباراة", "Leave match")), _button)) BackToMenu();
             return true;
         }
     }

@@ -67,8 +67,14 @@ namespace StoneRift.Core
         public int Defense;
         public List<EffectDef> Effects = new List<EffectDef>();
         public string TextAr;
+        public string TextEn;
         /// <summary>Name of the 3D model / prefab the AR layer shows for this card.</summary>
         public string ModelId;
+
+        /// <summary>The card's name in the current interface language.</summary>
+        public string Name => Loc.Current == Lang.En && !string.IsNullOrWhiteSpace(NameEn) ? NameEn : NameAr;
+        /// <summary>The card's rules text in the current interface language.</summary>
+        public string Text => Loc.Current == Lang.En && !string.IsNullOrWhiteSpace(TextEn) ? TextEn : TextAr;
 
         public bool Has(EffectKind kind) => Effects.Any(e => e.Kind == kind);
         public EffectDef Get(EffectKind kind) => Effects.FirstOrDefault(e => e.Kind == kind);
@@ -86,6 +92,8 @@ namespace StoneRift.Core
     {
         public string Id;
         public string NameAr;
+        public string NameEn;
+        public string Name => Loc.Current == Lang.En && !string.IsNullOrWhiteSpace(NameEn) ? NameEn : NameAr;
         /// <summary>Card id → number of copies.</summary>
         public Dictionary<string, int> Cards = new Dictionary<string, int>();
 

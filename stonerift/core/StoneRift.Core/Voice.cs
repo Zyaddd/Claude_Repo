@@ -47,19 +47,46 @@ namespace StoneRift.Core
     }
 
     /// <summary>
-    /// Turns what the speech recogniser heard ("يا ماجرون اهجم على حارس المرايا") into a game action.
-    /// Works on Egyptian/Modern Standard Arabic and English, and tolerates small recognition mistakes
-    /// because it only has to choose among the few creatures on the table.
+    /// Turns what the speech recogniser heard into a game action by meaning, not by a fixed phrase.
+    /// "ماجرون اهجم الحارس"، "اجعل التنين يهاجم حارس المرايا"، "خلّي البلوري يضرب الناري"،
+    /// "هاجم بأقوى كائن عندي على أضعف كائن عنده"، "ماجرون ضد كوارتون" and "make Magron hit the warden"
+    /// all work. Creatures can be named, or described by faction, strength or slot, and small
+    /// recognition slips are tolerated because the parser only chooses among the few cards in play.
+    /// When two creatures fit equally well it asks which one was meant.
     /// </summary>
     public static class VoiceCommandParser
     {
-        static readonly string[] AttackWords = { "هجوم", "اهجم", "هاجم", "هجم", "اضرب", "اضربه", "ضرب", "اكتسح", "دمر", "attack", "hit", "strike" };
-        static readonly string[] GuardWords = { "دفاع", "دافع", "احمي", "احم", "اتحامي", "defend", "defense", "guard" };
-        static readonly string[] PositionWords = { "وضع", "وضعيه", "حاله", "تحول", "اتحول", "حول", "تحويل", "mode", "position", "switch" };
-        static readonly string[] DirectWords = { "مباشر", "مباشره", "لاعب", "خصم", "عدو", "direct", "player", "opponent" };
-        static readonly string[] PlayWords = { "انزل", "نزل", "نزلي", "استدعي", "استدعاء", "اطلع", "طلع", "اظهر", "العب", "حط", "استخدم", "شغل", "فعل", "جهز", "summon", "play", "use", "call", "set" };
-        static readonly string[] TrapWords = { "فخ", "trap" };
-        static readonly string[] Fillers = { "يا", "ايها", "على", "علي", "عل", "الى", "الي", "لـ", "the", "on", "to", "at", "and", "و", "قم", "ب", "يلا", "go" };
+        // Verbs are matched by stem, so "اهجم"، "هاجم"، "يهاجم"، "تهاجم"، "هجوم"، "attacks" all count.
+        static readonly string[] AttackStems = { "هجم", "هاجم", "هجوم", "ضرب", "دمر", "حطم", "سحق", "انقض", "قاتل", "اكتسح", "اجتاح", "افترس", "باغت", "اقتحم", "صدم", "نطح", "attack", "hit", "strike", "smash", "destroy", "crush", "charge", "fight", "kill", "bash", "punch" };
+        static readonly string[] AttackExact = { "اقض", "كل", "vs", "versus" };
+        static readonly string[] GuardStems = { "دفاع", "دافع", "احمي", "تحصن", "حصن", "تحامي", "defend", "defense", "defence", "guard", "protect", "shield" };
+        static readonly string[] GuardExact = { "احم", "صد", "اصمد", "block" };
+        static readonly string[] PositionWords = { "وضع", "وضعيه", "حاله", "تحول", "اتحول", "حول", "تحويل", "انتقل", "بدل", "mode", "position", "switch", "stance" };
+        static readonly string[] DirectWords = { "مباشر", "مباشره", "مباشرا", "لاعب", "خصم", "عدو", "منافس", "direct", "directly", "player", "opponent", "enemy", "face" };
+        static readonly string[] PlayWords = { "انزل", "نزل", "نزلي", "استدع", "استدعي", "استدعاء", "اطلع", "طلع", "اظهر", "العب", "حط", "ضع", "استخدم", "شغل", "فعل", "جهز", "ادخل", "اطلق", "summon", "play", "use", "call", "set", "cast", "deploy" };
+        static readonly string[] TrapWords = { "فخ", "الفخ", "trap" };
+        static readonly string[] EndWords = { "انه", "انهي", "انهاء", "خلص", "خلصت", "انتهي", "انهيت", "اختم", "انتهيت", "end", "finish", "done", "pass" };
+        static readonly string[] TurnWords = { "دور", "دوري", "الدور", "جوله", "نوبه", "turn" };
+        // Words that point at the target ("على"، "ضد"، "against") or at the attacker ("يا"، "بـ"، "with").
+        static readonly string[] TargetPreps = { "على", "علي", "عل", "ضد", "نحو", "باتجاه", "تجاه", "صوب", "الى", "الي", "on", "at", "against", "vs", "versus", "into" };
+        static readonly string[] ActorMarks = { "يا", "with", "using" };
+        static readonly string[] Fillers = { "يا", "ايها", "على", "علي", "عل", "الى", "الي", "the", "on", "to", "at", "and", "و", "قم", "ب", "يلا", "go", "a", "an" };
+
+        static readonly Dictionary<Faction, string[]> FactionWords = new Dictionary<Faction, string[]>
+        {
+            [Faction.Magma] = new[] { "ناري", "نار", "حمم", "حممي", "بركاني", "بركان", "ماجما", "جمر", "magma", "fire", "lava", "flame" },
+            [Faction.Tide] = new[] { "مائي", "ماء", "مد", "بحري", "بحر", "موج", "جليدي", "ثلجي", "تيار", "tide", "water", "ice", "sea", "ocean" },
+            [Faction.Volt] = new[] { "برق", "برقي", "كهربائي", "كهرباء", "كهربا", "صاعق", "صاعقه", "volt", "lightning", "electric", "thunder", "spark" },
+            [Faction.Crystal] = new[] { "بلوري", "بلور", "بلوره", "كريستال", "كريستالي", "زجاجي", "crystal", "glass" },
+            [Faction.Gravity] = new[] { "جاذبيه", "ثقالي", "جاذبي", "gravity", "dark" },
+        };
+        static readonly string[] StrongestWords = { "اقوي", "اكبر", "اعظم", "اضخم", "اشرس", "strongest", "biggest", "largest", "toughest" };
+        static readonly string[] WeakestWords = { "اضعف", "اصغر", "weakest", "smallest", "tiniest" };
+        static readonly Dictionary<string, int> Ordinals = new Dictionary<string, int>
+        {
+            ["اول"] = 0, ["اولاني"] = 0, ["first"] = 0, ["ثاني"] = 1, ["تاني"] = 1, ["second"] = 1,
+            ["ثالث"] = 2, ["تالت"] = 2, ["third"] = 2, ["رابع"] = 3, ["fourth"] = 3, ["خامس"] = 4, ["fifth"] = 4,
+        };
 
         /// <summary>Lower-case, no diacritics, unified alef/yaa/taa marbuta, punctuation removed.</summary>
         public static string Normalize(string text)
@@ -96,6 +123,13 @@ namespace StoneRift.Core
             return w;
         }
 
+        /// <summary>
+        /// Words said with "بـ" ("هاجم بالتنين"، "اضرب بماجرون") name the attacker, not the target.
+        /// </summary>
+        static List<bool> InstrumentFlags(string text) =>
+            Normalize(text).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(w => w.Length > 4 && w.StartsWith("بال") || w.Length > 4 && w[0] == 'ب' && !w.StartsWith("باتجاه") && !w.StartsWith("بر")).ToList();
+
         public static VoiceCommand Parse(Game game, int player, string heard)
         {
             var tokens = Tokens(heard);
@@ -103,25 +137,27 @@ namespace StoneRift.Core
             var me = game.Players[player];
             var foe = game.Opponent(player);
 
-            if (tokens.Count == 0) return Unknown(cmd, "مسمعتش حاجة");
+            if (tokens.Count == 0) return Unknown(cmd, Loc.Get("voice.nothing"));
 
-            // End turn: "انهي الدور" / "خلصت دوري" / "end turn".
-            bool mentionsTurn = tokens.Any(t => t == "دور" || t == "دوري" || t == "turn");
-            if (mentionsTurn && tokens.Any(t => IsAny(t, "انهي", "انهاء", "خلص", "خلصت", "انتهي", "انهيت", "end", "finish", "done")))
+            // End turn: "أنهِ الدور" / "انتهيت" / "خلصت دوري" / "end turn" / "pass".
+            bool mentionsTurn = tokens.Any(t => TurnWords.Contains(t));
+            bool endVerb = tokens.Any(t => EndWords.Contains(t));
+            if (endVerb && (mentionsTurn || tokens.Count <= 2 && !tokens.Any(t => IsVerb(t, AttackStems, AttackExact))))
             {
                 cmd.Intent = VoiceIntent.EndTurn;
                 return cmd;
             }
 
-            int attackAt = IndexOfAny(tokens, AttackWords);
-            int guardAt = IndexOfAny(tokens, GuardWords);
-            bool positionPhrase = IndexOfAny(tokens, PositionWords) >= 0;
+            var ctx = new Context(tokens, InstrumentFlags(heard));
+            int attackAt = IndexOfVerb(tokens, AttackStems, AttackExact);
+            int guardAt = IndexOfVerb(tokens, GuardStems, GuardExact);
+            bool positionPhrase = tokens.Any(t => IsAny(t, PositionWords));
 
-            var handPlay = ParseHandPlay(game, player, tokens, attackAt, guardAt);
+            var handPlay = ParseHandPlay(game, player, ctx, attackAt, guardAt);
             if (handPlay != null) return handPlay;
 
             int actionAt;
-            if (guardAt >= 0 && (attackAt < 0 || positionPhrase && guardAt >= 0))
+            if (guardAt >= 0 && (attackAt < 0 || positionPhrase))
             {
                 cmd.Intent = VoiceIntent.ToGuardPosition;
                 actionAt = guardAt;
@@ -138,29 +174,41 @@ namespace StoneRift.Core
             }
             else
             {
-                return Unknown(cmd, "مفهمتش: قول هجوم أو دفاع أو انهي الدور");
+                // No verb at all: "ماجرون ضد كوارتون" or "التنين على الحارس" still means an attack
+                // when one of my creatures and one of theirs are both mentioned.
+                int prep = tokens.FindIndex(t => TargetPreps.Contains(t));
+                var mineNamed = me.LivingCreatures.Where(c => NameMatch(ctx, c, out _) != null).ToList();
+                var theirsNamed = foe.LivingCreatures.Where(c => NameMatch(ctx, c, out _) != null).ToList();
+                if (mineNamed.Count > 0 && (theirsNamed.Count > 0 || prep >= 0 && tokens.Skip(prep + 1).Any(t => DirectWords.Contains(t))))
+                {
+                    cmd.Intent = VoiceIntent.Attack;
+                    actionAt = prep >= 0 ? prep
+                        : theirsNamed.Select(c => NameMatch(ctx, c, out _).Value.Index).Min();
+                }
+                else return Unknown(cmd, Loc.Get("voice.unknown"));
             }
 
-            // Names said before the verb are usually the actor, names after it the target,
-            // but people also say "اهجم يا ماجرون على حارس المرايا", so search both sides.
-            var mine = FindMentions(tokens, me.LivingCreatures);
-            var theirs = FindMentions(tokens, foe.LivingCreatures);
-
-            cmd.Actor = mine.OrderBy(m => m.Index < actionAt ? 0 : 1).ThenBy(m => m.Distance).Select(m => m.Creature).FirstOrDefault();
+            // The attacker: whichever of my creatures the sentence describes best.
+            var mine = me.LivingCreatures.ToList();
+            var actorPick = PickBest(ctx, mine, mine, actionAt, Role.Actor);
+            if (actorPick.Ambiguous != null) return Problem(cmd, Loc.Get("voice.ambiguous", actorPick.Best.Def.Name, actorPick.Ambiguous.Def.Name));
+            cmd.Actor = actorPick.Best;
             if (cmd.Actor == null)
             {
-                var candidates = me.LivingCreatures.Where(c => cmd.Intent != VoiceIntent.Attack || CanAttackNow(game, c)).ToList();
+                var candidates = mine.Where(c => cmd.Intent != VoiceIntent.Attack || CanAttackNow(game, c)).ToList();
                 if (candidates.Count == 1) cmd.Actor = candidates[0];
-                else return Problem(cmd, candidates.Count == 0 ? "مفيش كائن عندك يقدر يعمل كده" : "أنهي كائن؟ قول اسمه");
+                else return Problem(cmd, Loc.Get(candidates.Count == 0 ? "voice.no_actor" : "voice.which_actor"));
             }
 
             if (cmd.Intent != VoiceIntent.Attack) return cmd;
 
-            cmd.Target = theirs.Where(m => m.Creature != cmd.Actor)
-                .OrderBy(m => m.Index > actionAt ? 0 : 1).ThenBy(m => m.Distance).Select(m => m.Creature).FirstOrDefault();
+            var theirs = foe.LivingCreatures.ToList();
+            var targetPick = PickBest(ctx, theirs, theirs, actionAt, Role.Target);
+            if (targetPick.Ambiguous != null) return Problem(cmd, Loc.Get("voice.ambiguous", targetPick.Best.Def.Name, targetPick.Ambiguous.Def.Name));
+            cmd.Target = targetPick.Best;
             if (cmd.Target != null) return cmd;
 
-            var attackable = foe.LivingCreatures.Where(c => !game.IsProtected(c)).ToList();
+            var attackable = theirs.Where(c => !game.IsProtected(c)).ToList();
             if (tokens.Any(t => DirectWords.Contains(t)) || attackable.Count == 0)
             {
                 cmd.Direct = true;
@@ -171,22 +219,23 @@ namespace StoneRift.Core
                 cmd.Target = attackable[0];
                 return cmd;
             }
-            return Problem(cmd, "تهاجم مين؟ قول اسم كائن الخصم");
+            return Problem(cmd, Loc.Get("voice.which_target"));
         }
 
         /// <summary>
-        /// Commands that play a card from the hand: "انزل يا ماجرون"، "استخدم شعاع النواة على تيتانوكس"،
-        /// "حط مرآة البلور"، "العب قلب البركان". Returns null when the sentence is about creatures on the table.
+        /// Commands that play a card from the hand: "استدعِ ماجرون"، "استخدم شعاع النواة على تيتانوكس"،
+        /// "ضع مرآة البلور"، "العب قلب البركان". Returns null when the sentence is about creatures on the table.
         /// </summary>
-        static VoiceCommand ParseHandPlay(Game game, int player, List<string> tokens, int attackAt, int guardAt)
+        static VoiceCommand ParseHandPlay(Game game, int player, Context ctx, int attackAt, int guardAt)
         {
+            var tokens = ctx.Tokens;
             var me = game.Players[player];
             var foe = game.Opponent(player);
-            bool playVerb = tokens.Any(t => PlayWords.Contains(t));
+            bool playVerb = tokens.Any(t => IsAny(t, PlayWords));
             bool boardVerb = attackAt >= 0 || guardAt >= 0;
 
-            var inHand = FindNameMentions(tokens, me.Hand, c => c.Def).OrderBy(m => m.Index).ThenBy(m => m.Distance).ToList();
-            var onBoard = FindMentions(tokens, me.LivingCreatures);
+            var inHand = FindNameMentions(ctx, me.Hand, c => c.Def).OrderBy(m => m.Index).ThenBy(m => m.Distance).ToList();
+            var onBoardIds = new HashSet<string>(me.LivingCreatures.Where(c => NameMatch(ctx, c, out _) != null).Select(c => c.Def.Id));
 
             foreach (var m in inHand)
             {
@@ -195,9 +244,8 @@ namespace StoneRift.Core
                 switch (card.Def.Type)
                 {
                     case CardType.Creature:
-                        // "ماجرون اهجم" means the one on the table if there is one; "انزل يا ماجرون" means the one in hand.
-                        bool alsoOnBoard = onBoard.Any(b => b.Creature.Def.Id == card.Def.Id);
-                        if (!playVerb && (alsoOnBoard || attackAt >= 0)) continue;
+                        // "ماجرون اهجم" means the one on the table if there is one; "استدعِ ماجرون" means the one in hand.
+                        if (!playVerb && (onBoardIds.Contains(card.Def.Id) || attackAt >= 0)) continue;
                         cmd.Intent = VoiceIntent.Summon;
                         cmd.SummonPosition = guardAt >= 0 ? Position.Guard : Position.Attack;
                         return cmd;
@@ -213,38 +261,115 @@ namespace StoneRift.Core
                     case CardType.Technique:
                         cmd.Intent = VoiceIntent.UseTechnique;
                         if (!Game.TechniqueNeedsTarget(card.Def)) return cmd;
-                        var side = Game.TechniqueTargetsEnemy(card.Def) ? foe : me;
-                        var nameEnd = m.Index + m.Length;
-                        cmd.Target = FindMentions(tokens, side.LivingCreatures)
-                            .Where(t => t.Index >= nameEnd || t.Index + 1 <= m.Index)
-                            .OrderBy(t => t.Index >= nameEnd ? 0 : 1).ThenBy(t => t.Distance)
-                            .Select(t => t.Creature).FirstOrDefault();
+                        var side = (Game.TechniqueTargetsEnemy(card.Def) ? foe : me).LivingCreatures.ToList();
+                        // Everything after the technique's name describes the target.
+                        var pick = PickBest(ctx, side, side, m.Index + m.Length - 1, Role.Target, skipFrom: m.Index, skipTo: m.Index + m.Length);
+                        if (pick.Ambiguous != null) return Problem(cmd, Loc.Get("voice.ambiguous", pick.Best.Def.Name, pick.Ambiguous.Def.Name));
+                        cmd.Target = pick.Best;
                         if (cmd.Target == null)
                         {
-                            var options = side.LivingCreatures.ToList();
-                            if (options.Count == 1) cmd.Target = options[0];
-                            else return Problem(cmd, options.Count == 0 ? "مفيش هدف للتقنية دي" : "تستخدمها على مين؟ قول اسم الكائن");
+                            if (side.Count == 1) cmd.Target = side[0];
+                            else return Problem(cmd, Loc.Get(side.Count == 0 ? "voice.no_tech_target" : "voice.which_tech_target"));
                         }
                         return cmd;
                 }
             }
 
-            // "حط الفخ" with a single trap in hand needs no name.
+            // "ضع الفخ" with a single trap in hand needs no name.
             if (tokens.Any(t => TrapWords.Contains(t)))
             {
                 var traps = me.Hand.Where(c => c.Def.Type == CardType.Trap).ToList();
                 if (traps.Count == 1) return new VoiceCommand { Intent = VoiceIntent.SetTrap, HandCard = traps[0] };
-                return Problem(new VoiceCommand { Intent = VoiceIntent.SetTrap },
-                    traps.Count == 0 ? "مفيش فخ في إيدك" : "أنهي فخ؟ قول اسمه");
+                return Problem(new VoiceCommand { Intent = VoiceIntent.SetTrap }, Loc.Get(traps.Count == 0 ? "voice.no_trap" : "voice.which_trap"));
             }
 
             if (playVerb && !boardVerb)
             {
                 var creatures = me.Hand.Where(c => c.Def.Type == CardType.Creature).ToList();
                 return Problem(new VoiceCommand { Intent = VoiceIntent.Summon },
-                    creatures.Count == 0 ? "مفيش كائنات في إيدك" : "أنهي كارت؟ قول اسمه");
+                    Loc.Get(creatures.Count == 0 ? "voice.no_creature_in_hand" : "voice.which_card"));
             }
             return null;
+        }
+
+        // ---------------------------------------------------------------- describing creatures
+
+        enum Role { Actor, Target }
+
+        sealed class Context
+        {
+            public readonly List<string> Tokens;
+            public readonly List<bool> Instrument;
+            public Context(List<string> tokens, List<bool> instrument)
+            {
+                Tokens = tokens;
+                Instrument = instrument.Count == tokens.Count ? instrument : tokens.Select(_ => false).ToList();
+            }
+        }
+
+        struct Pick { public CreatureState Best; public CreatureState Ambiguous; }
+
+        /// <summary>
+        /// Which role a word at <paramref name="i"/> describes: "يا"/"بـ"/"with" before it mean the attacker,
+        /// "على"/"ضد"/"against" mean the target; otherwise words before the verb describe the attacker and words after it the target.
+        /// </summary>
+        static Role RoleAt(Context ctx, int i, int pivot)
+        {
+            if (ctx.Instrument[i]) return Role.Actor;
+            for (int k = i - 1; k >= Math.Max(0, i - 3); k--)
+            {
+                var t = ctx.Tokens[k];
+                if (ActorMarks.Contains(t)) return Role.Actor;
+                if (TargetPreps.Contains(t)) return Role.Target;
+            }
+            return i < pivot ? Role.Actor : Role.Target;
+        }
+
+        /// <summary>
+        /// Scores each creature against the sentence. A spoken name is strong evidence wherever it is said
+        /// (it can only be one creature); descriptions ("البلوري"، "الأقوى"، "الثاني") only count for the role
+        /// the word sits in, so "البلوري يهاجم الناري" picks my crystal creature and their magma one.
+        /// </summary>
+        static Pick PickBest(Context ctx, List<CreatureState> candidates, List<CreatureState> side, int pivot, Role role, int skipFrom = -1, int skipTo = -1)
+        {
+            var scored = new List<(CreatureState c, int score)>();
+            if (candidates.Count == 0) return default;
+            int maxAtk = side.Max(c => c.Def.Attack + c.TempAttack);
+            int minAtk = side.Min(c => c.Def.Attack + c.TempAttack);
+            foreach (var c in candidates)
+            {
+                int score = 0;
+                var nm = NameMatch(ctx, c, out _, skipFrom, skipTo);
+                if (nm != null)
+                {
+                    score += 10 - nm.Value.Distance;
+                    if (RoleAt(ctx, nm.Value.Index, pivot) == role) score += 2;
+                }
+                var factionWords = FactionWords.TryGetValue(c.Def.Faction, out var fw) ? fw : Array.Empty<string>();
+                int atk = c.Def.Attack + c.TempAttack;
+                int describe = 0;
+                for (int i = 0; i < ctx.Tokens.Count; i++)
+                {
+                    if (i >= skipFrom && i < skipTo) continue;
+                    if (RoleAt(ctx, i, pivot) != role) continue;
+                    var t = ctx.Tokens[i];
+                    // "بأقوى"، "والبلوري"، "للناري": drop a glued one-letter prefix.
+                    if (t.Length > 3 && "وبلف".IndexOf(t[0]) >= 0 && !factionWords.Contains(t)) t = StripArticle(t.Substring(1));
+                    if (factionWords.Contains(t)) describe += 4;
+                    else if (side.Count > 1 && StrongestWords.Contains(t) && atk == maxAtk) describe += 4;
+                    else if (side.Count > 1 && WeakestWords.Contains(t) && atk == minAtk) describe += 4;
+                    else if (Ordinals.TryGetValue(t, out var slot) && c.Slot == slot) describe += 3;
+                }
+                score += describe;
+                if (score > 0) scored.Add((c, score));
+            }
+            if (scored.Count == 0) return default;
+            var ordered = scored.OrderByDescending(s => s.score).ThenBy(s => s.c.Slot).ToList();
+            var pick = new Pick { Best = ordered[0].c };
+            // Two different cards fit equally well → ask. Two copies of the same card → either is fine.
+            if (ordered.Count > 1 && ordered[1].score == ordered[0].score && ordered[1].c.Def.Id != ordered[0].c.Def.Id)
+                pick.Ambiguous = ordered[1].c;
+            return pick;
         }
 
         static bool CanAttackNow(Game g, CreatureState c) =>
@@ -255,26 +380,42 @@ namespace StoneRift.Core
         static VoiceCommand Unknown(VoiceCommand c, string why) { c.Intent = VoiceIntent.Unknown; c.Problem = why; return c; }
         static VoiceCommand Problem(VoiceCommand c, string why) { c.Problem = why; return c; }
 
-        static bool IsAny(string token, params string[] words) => words.Contains(token);
+        static bool IsAny(string token, string[] words) =>
+            words.Any(w => w == token || (w.Length >= 4 && token.Length >= 4 && Levenshtein(w, token) <= 1));
 
-        static int IndexOfAny(List<string> tokens, string[] words)
+        /// <summary>True when the word is one of the verbs, in any person or tense ("اهجم"، "يهاجم"، "هاجمه"، "attacks").</summary>
+        static bool IsVerb(string token, string[] stems, string[] exact)
+        {
+            if (exact.Contains(token)) return true;
+            foreach (var s in stems)
+            {
+                if (token == s) return true;
+                if (token.Length >= s.Length && token.Length <= s.Length + 4 && token.Contains(s)) return true;
+                if (s.Length >= 4 && token.Length >= 4 && Levenshtein(s, token) <= 1) return true;
+            }
+            return false;
+        }
+
+        static int IndexOfVerb(List<string> tokens, string[] stems, string[] exact)
         {
             for (int i = 0; i < tokens.Count; i++)
-                if (words.Any(w => w == tokens[i] || (w.Length >= 4 && Levenshtein(w, tokens[i]) <= 1))) return i;
+                if (IsVerb(tokens[i], stems, exact)) return i;
             return -1;
         }
 
-        struct Mention { public CreatureState Creature; public int Index; public int Distance; }
-
         struct NameMention<T> { public T Item; public int Index; public int Length; public int Distance; }
 
-        /// <summary>Finds where each creature's name (or alias) is said, allowing small spelling slips.</summary>
-        static List<Mention> FindMentions(List<string> tokens, IEnumerable<CreatureState> creatures) =>
-            FindNameMentions(tokens, creatures, c => c.Def)
-                .Select(m => new Mention { Creature = m.Item, Index = m.Index, Distance = m.Distance }).ToList();
-
-        static List<NameMention<T>> FindNameMentions<T>(List<string> tokens, IEnumerable<T> items, Func<T, CardDefinition> def)
+        static NameMention<CreatureState>? NameMatch(Context ctx, CreatureState c, out int distance, int skipFrom = -1, int skipTo = -1)
         {
+            var found = FindNameMentions(ctx, new[] { c }, x => x.Def, skipFrom, skipTo);
+            distance = found.Count > 0 ? found[0].Distance : int.MaxValue;
+            return found.Count > 0 ? found[0] : (NameMention<CreatureState>?)null;
+        }
+
+        /// <summary>Finds where each card's name (or alias) is said, allowing small slips and a joined "بـ"/"و"/"ل".</summary>
+        static List<NameMention<T>> FindNameMentions<T>(Context ctx, IEnumerable<T> items, Func<T, CardDefinition> def, int skipFrom = -1, int skipTo = -1)
+        {
+            var tokens = ctx.Tokens;
             var found = new List<NameMention<T>>();
             var seenDefs = new HashSet<string>();
             foreach (var item in items)
@@ -289,8 +430,12 @@ namespace StoneRift.Core
                     string joined = string.Join(" ", nameTokens);
                     for (int i = 0; i + nameTokens.Count <= tokens.Count; i++)
                     {
+                        if (skipFrom >= 0 && i < skipTo && i + nameTokens.Count > skipFrom) continue;
                         string window = string.Join(" ", tokens.Skip(i).Take(nameTokens.Count));
                         int dist = Levenshtein(joined, window);
+                        // "بماجرون"، "وماجرون"، "لماجرون": a one-letter prefix glued to the name.
+                        if (window.Length > joined.Length && "وبلف".IndexOf(window[0]) >= 0)
+                            dist = Math.Min(dist, Levenshtein(joined, window.Substring(1)));
                         if (dist <= Allowed(joined.Length) && (best == null || dist < best.Value.Distance))
                             best = new NameMention<T> { Item = item, Index = i, Length = nameTokens.Count, Distance = dist };
                     }

@@ -47,7 +47,7 @@ namespace StoneRift.App
         {
             _builder = existing == null ? new DeckBuilder(_db) : new DeckBuilder(_db, existing);
             _builderSaved = existing != null && _customDecks.Any(d => d.Id == existing.Id);
-            _builderMessage = existing == null ? "اختار 30 كارت، وأقصى حاجة 3 نسخ من كل كارت" : "";
+            _builderMessage = existing == null ? L($"اختر {CardDatabase.DeckSize} بطاقة، بحدّ أقصى {CardDatabase.MaxCopies} نسخ من كل بطاقة", $"Pick {CardDatabase.DeckSize} cards, at most {CardDatabase.MaxCopies} copies of each") : "";
             _filter = -1;
             _mode = Mode.Decks;
         }
@@ -66,13 +66,13 @@ namespace StoneRift.App
                 bool custom = _customDecks.Contains(d);
                 float bw = custom ? w - 130 : w - 20;
                 GUI.backgroundColor = _playerDeck == d.Id ? new Color(1f, 0.8f, 0.3f) : Color.white;
-                if (GUI.Button(new Rect(0, i * (rowH + 6), bw, rowH), T(d.NameAr + (custom ? "" : " (جاهز)")), _button)) _playerDeck = d.Id;
+                if (GUI.Button(new Rect(0, i * (rowH + 6), bw, rowH), T(d.Name + (custom ? "" : L(" (جاهزة)", " (starter)"))), _button)) _playerDeck = d.Id;
                 GUI.backgroundColor = Color.white;
-                if (custom && GUI.Button(new Rect(bw + 6, i * (rowH + 6), 104, rowH), T("تعديل"), _button)) OpenBuilder(d);
+                if (custom && GUI.Button(new Rect(bw + 6, i * (rowH + 6), 104, rowH), T(L("تعديل", "Edit")), _button)) OpenBuilder(d);
             }
             GUI.EndScrollView();
             GUI.backgroundColor = new Color(0.8f, 0.7f, 1f);
-            if (GUI.Button(new Rect(x, y + listH + 8, w, 52), T("ابني ديك جديد"), _button)) OpenBuilder(null);
+            if (GUI.Button(new Rect(x, y + listH + 8, w, 52), T(L("أنشئ مجموعة جديدة", "Build a new deck")), _button)) OpenBuilder(null);
             GUI.backgroundColor = Color.white;
             return listH + 70;
         }
@@ -93,11 +93,11 @@ namespace StoneRift.App
             var s = b.Stats();
             int Of(CardType t) => s.Types.TryGetValue(t, out var n) ? n : 0;
             GUI.Label(new Rect(x, 70, w, 34),
-                T($"كائنات {Of(CardType.Creature)}   تقنيات {Of(CardType.Technique)}   فخاخ {Of(CardType.Trap)}   ساحات {Of(CardType.Field)}   متوسط الطاقة {s.AverageCost:0.0}"),
+                T(L($"كائنات {Of(CardType.Creature)}   تقنيات {Of(CardType.Technique)}   فخاخ {Of(CardType.Trap)}   حلبات {Of(CardType.Field)}   متوسط الطاقة {s.AverageCost:0.0}", $"Creatures {Of(CardType.Creature)}   Techniques {Of(CardType.Technique)}   Traps {Of(CardType.Trap)}   Fields {Of(CardType.Field)}   Avg. energy {s.AverageCost:0.0}")),
                 _label);
             DrawCurve(new Rect(x, 106, w, 46), s.CostCurve);
 
-            string[] tabs = { "الكل", "ماجما", "تيار", "برق", "بلور", "جاذبية" };
+            string[] tabs = { L("الكل", "All"), L("الحمم", "Magma"), L("المدّ", "Tide"), L("البرق", "Volt"), L("البلّور", "Crystal"), L("الجاذبية", "Gravity") };
             float tw = w / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
             {
@@ -117,21 +117,21 @@ namespace StoneRift.App
             GUI.EndScrollView();
 
             float by = VirtualHeight - 160, bw = w / 3f;
-            if (GUI.Button(new Rect(x, by, bw - 6, 66), T("كمّل تلقائي"), _button))
+            if (GUI.Button(new Rect(x, by, bw - 6, 66), T(L("إكمال تلقائي", "Auto-fill")), _button))
             {
                 b.AutoFill(System.Environment.TickCount);
-                _builderMessage = "كمّلت الديك. تقدر تغيّر فيه براحتك";
+                _builderMessage = L("اكتملت المجموعة، ويمكنك تعديلها كما تشاء.", "Deck completed. Change it as you like.");
             }
-            if (GUI.Button(new Rect(x + bw, by, bw - 6, 66), T("امسح الكل"), _button)) { b.Clear(); _builderMessage = ""; }
+            if (GUI.Button(new Rect(x + bw, by, bw - 6, 66), T(L("امسح الكل", "Clear all")), _button)) { b.Clear(); _builderMessage = ""; }
             GUI.backgroundColor = b.IsComplete ? new Color(0.4f, 1f, 0.5f) : new Color(0.7f, 0.7f, 0.7f);
-            if (GUI.Button(new Rect(x + bw * 2, by, bw, 66), T("حفظ"), _button)) SaveBuilderDeck();
+            if (GUI.Button(new Rect(x + bw * 2, by, bw, 66), T(L("حفظ", "Save")), _button)) SaveBuilderDeck();
             GUI.backgroundColor = Color.white;
 
             by += 74;
             if (_builderSaved)
             {
                 GUI.backgroundColor = new Color(1f, 0.55f, 0.55f);
-                if (GUI.Button(new Rect(x, by, bw - 6, 60), T("احذف الديك"), _button))
+                if (GUI.Button(new Rect(x, by, bw - 6, 60), T(L("احذف المجموعة", "Delete deck")), _button))
                 {
                     _customDecks.RemoveAll(d => d.Id == b.Id);
                     SaveCustomDecks();
@@ -141,7 +141,7 @@ namespace StoneRift.App
                 GUI.backgroundColor = Color.white;
             }
             GUI.Label(new Rect(x + bw, by, bw * 2 - 120, 60), T(_builderMessage), _label);
-            if (GUI.Button(new Rect(x + w - 112, by, 112, 60), T("رجوع"), _button)) _mode = Mode.Menu;
+            if (GUI.Button(new Rect(x + w - 112, by, 112, 60), T(L("رجوع", "Back")), _button)) _mode = Mode.Menu;
         }
 
         void DrawBuilderRow(CardDefinition c, Rect r)
@@ -156,8 +156,8 @@ namespace StoneRift.App
             var title = new GUIStyle(_label) { alignment = TextAnchor.UpperRight, fontSize = 19, fontStyle = FontStyle.Bold };
             var body = new GUIStyle(_label) { alignment = TextAnchor.UpperRight, fontSize = 14 };
             float textW = r.width - 190;
-            GUI.Label(new Rect(r.x + 180, r.y + 6, textW, 30), T(c.NameAr.Split('،')[0]) + "   " + stats + "   " + T($"طاقة {c.Cost}"), title);
-            GUI.Label(new Rect(r.x + 180, r.y + 38, textW, 54), T(c.TextAr), body);
+            GUI.Label(new Rect(r.x + 180, r.y + 6, textW, 30), T(c.Name.Split('،')[0]) + "   " + stats + "   " + T(L($"طاقة {c.Cost}", $"Energy {c.Cost}")), title);
+            GUI.Label(new Rect(r.x + 180, r.y + 38, textW, 54), T(c.Text), body);
 
             GUI.enabled = n > 0;
             if (GUI.Button(new Rect(r.x + 8, r.y + 18, 56, 60), "-", _button)) { b.Remove(c.Id); _builderMessage = ""; }
@@ -189,17 +189,17 @@ namespace StoneRift.App
             var b = _builder;
             if (!b.IsComplete)
             {
-                _builderMessage = b.Count != CardDatabase.DeckSize ? $"الديك لازم يبقى {CardDatabase.DeckSize} كارت بالظبط" : string.Join("، ", b.Problems);
+                _builderMessage = b.Count != CardDatabase.DeckSize ? L($"يجب أن تضم المجموعة {CardDatabase.DeckSize} بطاقة بالضبط", $"A deck must have exactly {CardDatabase.DeckSize} cards") : string.Join("، ", b.Problems);
                 return;
             }
-            if (string.IsNullOrWhiteSpace(b.Name)) b.Name = "ديكي";
+            if (string.IsNullOrWhiteSpace(b.Name)) b.Name = L("مجموعتي", "My deck");
             var deck = b.ToDeckList();
             _customDecks.RemoveAll(d => d.Id == deck.Id);
             _customDecks.Add(deck);
             SaveCustomDecks();
             _builderSaved = true;
             _playerDeck = deck.Id;
-            _builderMessage = "اتحفظ، واتختار للماتش الجاي";
+            _builderMessage = L("حُفظت، واختيرت للمباراة القادمة.", "Saved and selected for the next match.");
         }
     }
 }

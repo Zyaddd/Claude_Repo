@@ -30,7 +30,7 @@ namespace StoneRift.Core
         {
             _db = db;
             Id = id ?? start?.Id ?? "custom_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            Name = start?.NameAr ?? "ديك جديد";
+            Name = start?.NameAr ?? Loc.Pick("مجموعة جديدة", "New deck");
             _cards = start == null ? new Dictionary<string, int>() : start.Cards.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
         }
 
@@ -42,8 +42,8 @@ namespace StoneRift.Core
         /// <summary>Why the card can't be added, or null if it can.</summary>
         public string CannotAddReason(string cardId)
         {
-            if (Count >= CardDatabase.DeckSize) return $"الديك كامل ({CardDatabase.DeckSize} كارت)";
-            if (CountOf(cardId) >= CardDatabase.MaxCopies) return $"أقصى حاجة {CardDatabase.MaxCopies} نسخ من نفس الكارت";
+            if (Count >= CardDatabase.DeckSize) return Loc.Pick($"اكتملت المجموعة ({CardDatabase.DeckSize} بطاقة)", $"The deck is full ({CardDatabase.DeckSize} cards)");
+            if (CountOf(cardId) >= CardDatabase.MaxCopies) return Loc.Pick($"الحد الأقصى {CardDatabase.MaxCopies} نسخ من البطاقة نفسها", $"At most {CardDatabase.MaxCopies} copies of the same card");
             return null;
         }
 

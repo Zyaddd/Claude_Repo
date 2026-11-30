@@ -190,14 +190,14 @@ namespace StoneRift.App
             string stats = c.Position == Position.Attack
                 ? $"<b><color=#ff9a5a>{atk}</color></b> / {def}"
                 : $"{atk} / <b><color=#7ec8ff>{def}</color></b>";
-            _label.text = ArabicShaper.Fix(Def.NameAr.Split('،')[0]) + "\n" + stats;
+            _label.text = ArabicShaper.Fix(Def.Name.Split('،')[0]) + "\n" + stats;
             _label.color = c.Owner == LocalPlayer ? new Color(0.85f, 1f, 0.85f) : new Color(1f, 0.85f, 0.85f);
         }
 
         /// <summary>Label for a creature shown outside a match (the card scanner): name and printed stats.</summary>
         public void ShowCardInfo()
         {
-            _label.text = ArabicShaper.Fix(Def.NameAr.Split('،')[0]) + "\n" + $"<b><color=#ff9a5a>{Def.Attack}</color></b> / <color=#7ec8ff>{Def.Defense}</color>";
+            _label.text = ArabicShaper.Fix(Def.Name.Split('،')[0]) + "\n" + $"<b><color=#ff9a5a>{Def.Attack}</color></b> / <color=#7ec8ff>{Def.Defense}</color>";
             _label.color = Color.white;
         }
 

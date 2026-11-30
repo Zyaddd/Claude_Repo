@@ -2,6 +2,7 @@
   {
     "Id": "magma_volt",
     "NameAr": "شرارة الحمم",
+    "NameEn": "Lava Spark",
     "Cards": {
       "magron": 3,
       "ember_blade": 3,
@@ -22,6 +23,7 @@
   {
     "Id": "crystal_tide",
     "NameAr": "حصن البلور",
+    "NameEn": "Crystal Bastion",
     "Cards": {
       "mirror_warden": 3,
       "titanox": 3,
