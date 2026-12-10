@@ -20,8 +20,13 @@ object Jobs {
 
     fun startedAt(id: String): Long? = synchronized(this) { running[id] }
 
-    fun listen(id: String, l: () -> Unit) = synchronized(this) { listeners.getOrPut(id) { mutableListOf() } += l }
-    fun unlisten(id: String, l: () -> Unit) = synchronized(this) { listeners[id]?.remove(l) }
+    fun listen(id: String, l: () -> Unit) {
+        synchronized(this) { listeners.getOrPut(id) { mutableListOf() }.add(l) }
+    }
+
+    fun unlisten(id: String, l: () -> Unit) {
+        synchronized(this) { listeners[id]?.remove(l) }
+    }
 
     private fun notify(id: String) {
         val ls = synchronized(this) { listeners[id]?.toList().orEmpty() }
