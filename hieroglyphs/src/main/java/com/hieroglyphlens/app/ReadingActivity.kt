@@ -41,7 +41,7 @@ class ReadingActivity : Activity() {
 
     private lateinit var store: Store
     private lateinit var entry: Entry
-    private lateinit var overlay: OverlayView
+    private lateinit var photo: OverlayView
     private lateinit var body: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var imageBox: FrameLayout
@@ -56,14 +56,14 @@ class ReadingActivity : Activity() {
         val id = intent.getStringExtra("id")
         entry = id?.let { store.load(it) } ?: run { finish(); return }
 
-        overlay = OverlayView(this).apply {
+        photo = OverlayView(this).apply {
             bitmap = BitmapFactory.decodeFile(entry.photo.path)
             onSelect = { i -> highlight(i, scrollTo = true) }
         }
         imageBox = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
-            addView(overlay, FrameLayout.LayoutParams(-1, -1))
-            addView(chip("Fit") { overlay.resetZoom() }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+            addView(photo, FrameLayout.LayoutParams(-1, -1))
+            addView(chip("Fit") { photo.resetZoom() }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
                 setMargins(dpi(10), dpi(10), dpi(10), dpi(10))
             })
         }
@@ -78,7 +78,7 @@ class ReadingActivity : Activity() {
         }
         scroll = ScrollView(this).apply { addView(body) }
 
-        val labels = chip("Labels") { overlay.showLabels = !overlay.showLabels }
+        val labels = chip("Labels") { photo.showLabels = !photo.showLabels }
         val share = chip("Share") { share() }
         val title = entry.site ?: DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(entry.time))
         setContentView(LinearLayout(this).apply {
@@ -134,8 +134,8 @@ class ReadingActivity : Activity() {
         groupCards.clear()
         val started = Jobs.startedAt(entry.id)
         val reading = entry.reading()
-        overlay.scanning = started != null
-        overlay.groups = if (started == null) reading?.groups.orEmpty() else emptyList()
+        photo.scanning = started != null
+        photo.groups = if (started == null) reading?.groups.orEmpty() else emptyList()
 
         when {
             started != null -> renderRunning(started)
@@ -204,7 +204,7 @@ class ReadingActivity : Activity() {
             add(section("Names, words and figures · tap to find"), 18)
             r.groups.forEachIndexed { i, g ->
                 val c = groupCard(g)
-                c.setOnClickListener { highlight(i, scrollTo = false); overlay.focus(i) }
+                c.setOnClickListener { highlight(i, scrollTo = false); photo.focus(i) }
                 groupCards += c
                 add(c, if (i == 0) 0 else 8)
             }
@@ -261,9 +261,9 @@ class ReadingActivity : Activity() {
     }
 
     private fun highlight(i: Int, scrollTo: Boolean) {
-        overlay.select(i)
+        photo.select(i)
         groupCards.forEachIndexed { j, v ->
-            v.background = Ui.rounded(if (j == i) Ui.CARD_HI else Ui.CARD, dp(14f), if (j == i) dpi(2) else 0, Ui.kindColor(overlay.groups.getOrNull(j)?.kind ?: ""))
+            v.background = Ui.rounded(if (j == i) Ui.CARD_HI else Ui.CARD, dp(14f), if (j == i) dpi(2) else 0, Ui.kindColor(photo.groups.getOrNull(j)?.kind ?: ""))
         }
         if (scrollTo && i >= 0) groupCards.getOrNull(i)?.let { v -> scroll.post { scroll.smoothScrollTo(0, v.top - dpi(8)) } }
     }
