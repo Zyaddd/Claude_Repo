@@ -25,3 +25,28 @@ Without them each build gets a temporary key, so uninstall the old version befor
 
 Bundled fonts are under the SIL Open Font License: Amiri, Amiri Quran, Aref Ruqaa, Noto Kufi Arabic, Reem Kufi.
 Other fonts (e.g. DecoType Thuluth) are not bundled; import them in Settings.
+
+---
+
+# Hieroglyph Lens
+
+A second app in this repository (`hieroglyphs/`): point the camera at a temple wall in Luxor and it
+reads the hieroglyphs for you.
+
+- **Camera → reading over the photo.** Take a photo; Claude (`claude-opus-5-5`, through the Anthropic API) finds the
+  cartouches, words, phrases and figures and draws a labelled box over each one. Tap a box to jump to its
+  explanation; tap an explanation to zoom to its signs. Pinch to zoom, double-tap to zoom in or out.
+- **For each group:** Unicode hieroglyphs, Gardiner codes, transliteration, translation and how it was recognised.
+  For the whole photo: a plain summary, the full translation, the reading direction, the scene (who is offering
+  what to which god) and background notes.
+- **Ask a follow-up** about the same photo ("what does the cartouche on the left say?").
+- **Works with poor signal:** photos are kept in History and can be read later, all at once.
+- **Pocket guide, offline:** how to read a wall, the alphabet, common words and formulas, the cartouches of
+  Hatshepsut, Thutmose III, Amenhotep III, Tutankhamun, Seti I, Ramesses II and III and Alexander, and how to
+  recognise the gods.
+- Readings in English or Arabic; quick, balanced or thorough depth.
+
+Install: <https://github.com/Zyaddd/Claude_Repo/releases/latest/download/HieroglyphLens.apk>
+
+Needs a Claude API key from <https://console.anthropic.com> (Settings → API keys), entered in the app's Settings.
+It is billed to that account: about US$0.05–0.25 a photo. The key is stored only on the phone.

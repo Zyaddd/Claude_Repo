@@ -46,7 +46,7 @@ jobs:
             echo "SIGNING_KEY_ALIAS=widgets"
           } >> "$GITHUB_ENV"
 
-      - name: Check widget layouts (renders every widget with Android's text engine)
+      - name: Check layouts (renders every widget and Hieroglyph Lens screen with Android's text engine)
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest --no-daemon
@@ -56,7 +56,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: widget-snapshots
-          path: app/build/snapshots/
+          path: |
+            app/build/snapshots/
+            hieroglyphs/build/snapshots/
 
       - name: Build release APK
         run: |
@@ -68,7 +70,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk IslamicWidgets.apk
-          gh release create "v1.0.${{ github.run_number }}" IslamicWidgets.apk \
+          cp hieroglyphs/build/outputs/apk/release/hieroglyphs-release.apk HieroglyphLens.apk
+          gh release create "v1.0.${{ github.run_number }}" IslamicWidgets.apk HieroglyphLens.apk \
             --target "${{ github.sha }}" \
             --title "ويدجت إسلامية 1.0.${{ github.run_number }}" \
             --notes "Built from ${{ github.sha }}. ${{ env.SIGNING_NOTE }}" \
